@@ -69,7 +69,9 @@ with **login + password** (no email).
   Detail routes live inside the shell, so the navigation stays visible.
 - Release builds: bundle id / applicationId `uz.indo.app`. Android signs with `android/key.properties`
   (gitignored; keystore kept outside the repo, debug fallback without it). iOS:
-  `flutter build ipa --export-options-plist=ios/export/ExportOptions.plist` (team ZFW7ZSJ2AX);
+  `flutter build ios --release --config-only --dart-define=API_BASE_URL=https://api.indo.uz`, then
+  `xcodebuild … archive` and `xcodebuild -exportArchive -exportOptionsPlist ios/export/ExportOptions.plist`
+  with `-allowProvisioningUpdates` and the App Store Connect API key (team ZFW7ZSJ2AX);
   bump the build number in `pubspec.yaml` for every TestFlight upload. App icon:
   `assets/icon/` → `dart run flutter_launcher_icons`.
 - API host: `--dart-define=API_BASE_URL=https://…` (defaults to localhost:8000; 10.0.2.2 on Android emulator).
