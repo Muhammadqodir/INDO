@@ -71,7 +71,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.splash, builder: (_, _) => const SplashPage()),
       GoRoute(path: Routes.login, builder: (_, _) => const LoginPage()),
       StatefulShellRoute.indexedStack(
-        builder: (_, _, shell) => AppShell(shell: shell),
+        builder: (_, state, shell) =>
+            AppShell(shell: shell, detail: state.uri.pathSegments.length > 1),
         branches: [
           StatefulShellBranch(
             routes: [
@@ -79,17 +80,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: Routes.projects,
                 builder: (_, _) => const ProjectsPage(),
                 routes: [
-                  // Detail screens cover the tab bar, with their own back button.
+                  // Detail screens stay inside the shell, so the tab bar /
+                  // sidebar remains; they bring their own app bar.
                   GoRoute(
                     path: ':id',
-                    parentNavigatorKey: _rootKey,
                     builder: (_, state) => ProjectDetailPage(
                       projectId: int.parse(state.pathParameters['id']!),
                     ),
                     routes: [
                       GoRoute(
                         path: 'files/:fileId',
-                        parentNavigatorKey: _rootKey,
                         builder: (_, state) => FileDetailPage(
                           projectId: int.parse(state.pathParameters['id']!),
                           fileId: int.parse(state.pathParameters['fileId']!),

@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/ui/app_colors.dart';
+import '../../../core/ui/breakpoints.dart';
 import '../../../core/ui/widgets/app_avatar.dart';
 import '../../../core/ui/widgets/app_badge.dart';
 import '../../../core/ui/widgets/app_button.dart';
@@ -97,12 +98,24 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
       authControllerProvider.select((s) => s.value?.isAdmin ?? false),
     );
     final loaded = project.value;
+    final wide = context.isWide;
+    // Desktop / iPad landscape: overview on the left, files on the right.
+    final twoColumns = context.windowSize == WindowSize.expanded;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(loaded?.name ?? '', style: context.text.titleMedium),
         actions: [
           if (isAdmin && loaded != null) ...[
+            if (wide) ...[
+              AppButton(
+                label: l10n.uploadFile,
+                icon: LucideIcons.upload,
+                size: AppButtonSize.sm,
+                onPressed: _upload,
+              ),
+              const SizedBox(width: 8),
+            ],
             AppIconButton(
               icon: LucideIcons.pencil,
               tooltip: l10n.editProject,
@@ -140,18 +153,47 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
         child: switch (project) {
           AsyncValue(value: final p?) => AppPage(
             onRefresh: _refresh,
+            maxWidth: twoColumns
+                ? AppPage.maxGridWidth
+                : AppPage.maxContentWidth,
             slivers: [
-              SliverToBoxAdapter(
-                child: _Overview(
-                  project: p,
-                  isAdmin: isAdmin,
-                  onAssign: () => _assign(p),
+              if (twoColumns)
+                SliverCrossAxisGroup(
+                  slivers: [
+                    SliverConstrainedCrossAxis(
+                      maxExtent: 380,
+                      sliver: SliverToBoxAdapter(
+                        child: _Overview(
+                          project: p,
+                          isAdmin: isAdmin,
+                          onAssign: () => _assign(p),
+                        ),
+                      ),
+                    ),
+                    SliverCrossAxisExpanded(
+                      flex: 1,
+                      sliver: SliverPadding(
+                        padding: const EdgeInsets.only(left: 32),
+                        sliver: SliverMainAxisGroup(
+                          slivers: _filesSection(files, isAdmin),
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              else ...[
+                SliverToBoxAdapter(
+                  child: _Overview(
+                    project: p,
+                    isAdmin: isAdmin,
+                    onAssign: () => _assign(p),
+                  ),
                 ),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
-              ..._filesSection(files, isAdmin),
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                ..._filesSection(files, isAdmin),
+              ],
             ],
-            bottomAction: isAdmin
+            bottomAction: isAdmin && !wide
                 ? AppButton(
                     label: l10n.uploadFile,
                     icon: LucideIcons.upload,

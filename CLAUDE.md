@@ -61,6 +61,17 @@ with **login + password** (no email).
 - shadcn-style UI kit in `lib/core/ui` — tokens in `app_colors.dart`, widgets in `ui/widgets`.
   Build screens from these widgets; don't hardcode colors.
 - Strings: `lib/l10n/app_{uz,ru,en}.arb` → `flutter gen-l10n`. Every string goes in all three.
+- Adaptive layout (`lib/core/ui/breakpoints.dart`): compact < 700 (phone: top bar + bottom tabs),
+  medium 700–1099 (iPad portrait: side rail), expanded ≥ 1100 (desktop / iPad landscape: sidebar,
+  project grid, two-column project and file pages). Width comes from `MediaQuery`; `AppPage` centres
+  content using its own constraints. Open forms with `showAppSheet` (bottom sheet on phones, dialog
+  when wide). On wide screens primary actions sit in the header / app bar, not pinned at the bottom.
+  Detail routes live inside the shell, so the navigation stays visible.
+- Release builds: bundle id / applicationId `uz.indo.app`. Android signs with `android/key.properties`
+  (gitignored; keystore kept outside the repo, debug fallback without it). iOS:
+  `flutter build ipa --export-options-plist=ios/export/ExportOptions.plist` (team ZFW7ZSJ2AX);
+  bump the build number in `pubspec.yaml` for every TestFlight upload. App icon:
+  `assets/icon/` → `dart run flutter_launcher_icons`.
 - API host: `--dart-define=API_BASE_URL=https://…` (defaults to localhost:8000; 10.0.2.2 on Android emulator).
 - Check: `flutter analyze` and `flutter test`. `.claude/launch.json` serves the API and a web build.
 

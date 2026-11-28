@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/ui/breakpoints.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/ui/app_colors.dart';
 import '../../../core/ui/widgets/app_alert.dart';
@@ -16,11 +17,9 @@ import 'project_labels.dart';
 
 /// Create or edit a project. Resolves to the saved project.
 Future<Project?> showProjectForm(BuildContext context, {Project? project}) {
-  return showModalBottomSheet<Project>(
-    context: context,
-    isScrollControlled: true,
-    useRootNavigator: true,
-    useSafeArea: true,
+  return showAppSheet<Project>(
+    context,
+
     builder: (_) => ProjectFormSheet(project: project),
   );
 }

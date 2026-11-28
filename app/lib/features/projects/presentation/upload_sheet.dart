@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/ui/breakpoints.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/ui/app_colors.dart';
 import '../../../core/ui/widgets/app_alert.dart';
@@ -24,12 +25,9 @@ Future<ProjectFile?> showUploadSheet(
   ProjectFile? file,
   FileCategory? category,
 }) {
-  return showModalBottomSheet<ProjectFile>(
-    context: context,
-    isScrollControlled: true,
-    useRootNavigator: true,
-    useSafeArea: true,
-    isDismissible: false,
+  return showAppSheet<ProjectFile>(
+    context,
+    dismissible: false,
     builder: (_) =>
         UploadSheet(projectId: projectId, file: file, category: category),
   );

@@ -39,38 +39,41 @@ class AppSegmented<T> extends StatelessWidget {
               child: Semantics(
                 button: true,
                 selected: option.value == value,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onChanged(option.value),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    height: 34,
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    decoration: BoxDecoration(
-                      color: option.value == value
-                          ? c.card
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
-                      boxShadow: option.value == value
-                          ? const [
-                              BoxShadow(
-                                color: Color(0x14000000),
-                                blurRadius: 2,
-                                offset: Offset(0, 1),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Text(
-                      option.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.labelLarge?.copyWith(
-                        fontSize: 13,
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onChanged(option.value),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      height: 34,
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      decoration: BoxDecoration(
                         color: option.value == value
-                            ? c.foreground
-                            : c.mutedForeground,
+                            ? c.card
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                        boxShadow: option.value == value
+                            ? const [
+                                BoxShadow(
+                                  color: Color(0x14000000),
+                                  blurRadius: 2,
+                                  offset: Offset(0, 1),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Text(
+                        option.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.labelLarge?.copyWith(
+                          fontSize: 13,
+                          color: option.value == value
+                              ? c.foreground
+                              : c.mutedForeground,
+                        ),
                       ),
                     ),
                   ),
@@ -108,25 +111,28 @@ class FilterChips<T> extends StatelessWidget {
             Semantics(
               button: true,
               selected: option.value == value,
-              child: GestureDetector(
-                onTap: () => onChanged(option.value),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  height: 32,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: option.value == value ? c.foreground : c.card,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: option.value == value ? c.foreground : c.input,
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  onTap: () => onChanged(option.value),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    height: 32,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: option.value == value ? c.foreground : c.card,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: option.value == value ? c.foreground : c.input,
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    option.label,
-                    style: context.text.labelLarge?.copyWith(
-                      fontSize: 13,
-                      color: option.value == value ? c.card : c.foreground,
+                    child: Text(
+                      option.label,
+                      style: context.text.labelLarge?.copyWith(
+                        fontSize: 13,
+                        color: option.value == value ? c.card : c.foreground,
+                      ),
                     ),
                   ),
                 ),

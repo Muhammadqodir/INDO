@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/app_colors.dart';
+import '../../../core/ui/breakpoints.dart';
 import '../../../core/ui/widgets/app_avatar.dart';
 import '../../../core/ui/widgets/app_badge.dart';
 import '../../../core/ui/widgets/app_button.dart';
@@ -78,41 +79,70 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
     );
     final total = projects.value?.total;
     final showFilters = isAdmin || (total ?? 0) > 3 || !filter.isEmpty;
+    final wide = context.isWide;
+    const loadingMore = Padding(
+      padding: EdgeInsets.all(16),
+      child: Center(
+        child: SizedBox.square(
+          dimension: 20,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      ),
+    );
+
+    // Search + status chips: stacked on phones, one row on wide screens.
+    final search = AppTextField(
+      hint: l10n.projectSearchHint,
+      prefixIcon: LucideIcons.search,
+      onChanged: _onSearch,
+      textInputAction: TextInputAction.search,
+    );
+    final chips = FilterChips<ProjectStatus?>(
+      value: filter.status,
+      onChanged: ref.read(projectsFilterProvider.notifier).setStatus,
+      options: [
+        SegmentOption(null, l10n.filterAll),
+        for (final s in ProjectStatus.values) SegmentOption(s, s.label(l10n)),
+      ],
+    );
 
     return AppPage(
       controller: _scroll,
+      maxWidth: wide ? AppPage.maxGridWidth : AppPage.maxContentWidth,
       onRefresh: ref.read(projectsControllerProvider.notifier).refresh,
       slivers: [
         SliverToBoxAdapter(
           child: PageHeader(
             title: l10n.projectsTitle,
             subtitle: total == null ? ' ' : l10n.projectsCount(total),
+            trailing: wide && isAdmin
+                ? AppButton(
+                    label: l10n.newProject,
+                    icon: LucideIcons.plus,
+                    onPressed: _create,
+                  )
+                : null,
           ),
         ),
         if (showFilters) ...[
-          const SliverToBoxAdapter(child: SizedBox(height: 16)),
-          SliverToBoxAdapter(
-            child: AppTextField(
-              hint: l10n.projectSearchHint,
-              prefixIcon: LucideIcons.search,
-              onChanged: _onSearch,
-              textInputAction: TextInputAction.search,
-            ),
-          ),
-          const SliverToBoxAdapter(child: SizedBox(height: 12)),
-          SliverToBoxAdapter(
-            child: FilterChips<ProjectStatus?>(
-              value: filter.status,
-              onChanged: ref.read(projectsFilterProvider.notifier).setStatus,
-              options: [
-                SegmentOption(null, l10n.filterAll),
-                for (final s in ProjectStatus.values)
-                  SegmentOption(s, s.label(l10n)),
-              ],
-            ),
-          ),
+          SliverToBoxAdapter(child: SizedBox(height: wide ? 24 : 16)),
+          if (wide)
+            SliverToBoxAdapter(
+              child: Row(
+                children: [
+                  SizedBox(width: 320, child: search),
+                  const SizedBox(width: 16),
+                  Expanded(child: chips),
+                ],
+              ),
+            )
+          else ...[
+            SliverToBoxAdapter(child: search),
+            const SliverToBoxAdapter(child: SizedBox(height: 12)),
+            SliverToBoxAdapter(child: chips),
+          ],
         ],
-        const SliverToBoxAdapter(child: SizedBox(height: 16)),
+        SliverToBoxAdapter(child: SizedBox(height: wide ? 20 : 16)),
         switch (projects) {
           AsyncValue(value: final page?, isLoading: false)
               when page.items.isEmpty =>
@@ -133,19 +163,31 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                           : l10n.foremanProjectsEmptyBody,
                     ),
             ),
+          AsyncValue(value: final page?) when wide => SliverMainAxisGroup(
+            slivers: [
+              SliverGrid.builder(
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 400,
+                  mainAxisExtent: 296,
+                  mainAxisSpacing: 16,
+                  crossAxisSpacing: 16,
+                ),
+                itemCount: page.items.length,
+                itemBuilder: (context, i) => ProjectCard(
+                  project: page.items[i],
+                  fill: true,
+                  onTap: () => context.push('/projects/${page.items[i].id}'),
+                ),
+              ),
+              if (page.loadingMore)
+                const SliverToBoxAdapter(child: loadingMore),
+            ],
+          ),
           AsyncValue(value: final page?) => SliverList.separated(
             itemCount: page.items.length + (page.loadingMore ? 1 : 0),
             separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (context, i) => i == page.items.length
-                ? const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Center(
-                      child: SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    ),
-                  )
+                ? loadingMore
                 : ProjectCard(
                     project: page.items[i],
                     onTap: () => context.push('/projects/${page.items[i].id}'),
@@ -170,7 +212,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
           ),
         },
       ],
-      bottomAction: isAdmin
+      bottomAction: isAdmin && !wide
           ? AppButton(
               label: l10n.newProject,
               icon: LucideIcons.plus,
@@ -184,10 +226,18 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
 }
 
 class ProjectCard extends StatelessWidget {
-  const ProjectCard({super.key, required this.project, required this.onTap});
+  const ProjectCard({
+    super.key,
+    required this.project,
+    required this.onTap,
+    this.fill = false,
+  });
 
   final Project project;
   final VoidCallback onTap;
+
+  /// Grid cell of fixed height: the cover takes whatever space is left.
+  final bool fill;
 
   @override
   Widget build(BuildContext context) {
@@ -200,7 +250,14 @@ class ProjectCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ProjectCover(url: project.coverUrl, aspectRatio: 2.4, maxHeight: 180),
+          if (fill)
+            Expanded(child: ProjectCover(url: project.coverUrl, fill: true))
+          else
+            ProjectCover(
+              url: project.coverUrl,
+              aspectRatio: 2.4,
+              maxHeight: 180,
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
             child: Column(

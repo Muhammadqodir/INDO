@@ -39,10 +39,13 @@ Future<void> _pumpApp(
   AuthRepository repo, [
   ProjectsRepository? projects,
 ]) async {
+  const size = Size(375, 812);
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
-  await tester.binding.setSurfaceSize(const Size(375, 812));
-  addTearDown(() => tester.binding.setSurfaceSize(null));
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
 
   await tester.pumpWidget(
     ProviderScope(

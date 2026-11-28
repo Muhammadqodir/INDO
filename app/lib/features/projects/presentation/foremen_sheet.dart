@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/ui/breakpoints.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/ui/app_colors.dart';
 import '../../../core/ui/widgets/app_alert.dart';
@@ -20,11 +21,9 @@ import '../domain/project.dart';
 /// Admin: pick which foremen work on [project], or create a new one.
 /// Resolves to true when the assignment was saved.
 Future<bool> showForemenSheet(BuildContext context, Project project) async {
-  final saved = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    useRootNavigator: true,
-    useSafeArea: true,
+  final saved = await showAppSheet<bool>(
+    context,
+
     builder: (_) => ForemenSheet(project: project),
   );
   return saved ?? false;

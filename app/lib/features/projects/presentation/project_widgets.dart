@@ -65,6 +65,7 @@ class ProjectCover extends StatelessWidget {
     required this.url,
     this.aspectRatio = 16 / 9,
     this.maxHeight = 320,
+    this.fill = false,
   });
 
   final String? url;
@@ -72,6 +73,9 @@ class ProjectCover extends StatelessWidget {
 
   /// Caps the height on wide (desktop web) layouts.
   final double maxHeight;
+
+  /// Fill the parent instead (e.g. inside an Expanded in a fixed-height card).
+  final bool fill;
 
   @override
   Widget build(BuildContext context) {
@@ -83,19 +87,22 @@ class ProjectCover extends StatelessWidget {
       ),
     );
 
+    final image = url == null
+        ? placeholder
+        : Image.network(
+            url!,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => placeholder,
+            frameBuilder: (_, child, frame, sync) =>
+                frame == null && !sync ? placeholder : child,
+          );
+    if (fill) return SizedBox.expand(child: image);
+
     return LayoutBuilder(
       builder: (context, constraints) => SizedBox(
         width: double.infinity,
         height: (constraints.maxWidth / aspectRatio).clamp(0, maxHeight),
-        child: url == null
-            ? placeholder
-            : Image.network(
-                url!,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => placeholder,
-                frameBuilder: (_, child, frame, sync) =>
-                    frame == null && !sync ? placeholder : child,
-              ),
+        child: image,
       ),
     );
   }

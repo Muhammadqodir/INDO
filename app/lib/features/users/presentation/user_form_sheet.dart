@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/ui/breakpoints.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/ui/app_colors.dart';
 import '../../../core/ui/widgets/app_alert.dart';
@@ -28,11 +29,9 @@ Future<UserFormResult?> showUserForm(
   UserRole role = UserRole.foreman,
   bool lockRole = false,
 }) {
-  return showModalBottomSheet<UserFormResult>(
-    context: context,
-    isScrollControlled: true,
-    useRootNavigator: true,
-    useSafeArea: true,
+  return showAppSheet<UserFormResult>(
+    context,
+
     builder: (_) => UserFormSheet(user: user, role: role, lockRole: lockRole),
   );
 }

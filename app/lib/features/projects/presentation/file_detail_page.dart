@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/ui/breakpoints.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/ui/app_colors.dart';
 import '../../../core/ui/widgets/app_alert.dart';
@@ -44,6 +45,9 @@ class FileDetailPage extends ConsumerWidget {
       authControllerProvider.select((s) => s.value?.isAdmin ?? false),
     );
     final loaded = file.value;
+    final wide = context.isWide;
+    // Desktop / iPad landscape: preview on the left, history on the right.
+    final twoColumns = context.windowSize == WindowSize.expanded;
 
     Future<void> uploadVersion(ProjectFile f) async {
       final result = await showUploadSheet(
@@ -60,11 +64,9 @@ class FileDetailPage extends ConsumerWidget {
     }
 
     Future<void> edit(ProjectFile f) async {
-      final saved = await showModalBottomSheet<bool>(
-        context: context,
-        isScrollControlled: true,
-        useRootNavigator: true,
-        useSafeArea: true,
+      final saved = await showAppSheet<bool>(
+        context,
+
         builder: (_) => _EditFileSheet(file: f),
       );
       if ((saved ?? false) && context.mounted) showToast(context, l10n.saved);
@@ -95,6 +97,15 @@ class FileDetailPage extends ConsumerWidget {
         title: Text(loaded?.name ?? '', style: context.text.titleMedium),
         actions: [
           if (isAdmin && loaded != null) ...[
+            if (wide) ...[
+              AppButton(
+                label: l10n.uploadNewVersion,
+                icon: LucideIcons.upload,
+                size: AppButtonSize.sm,
+                onPressed: () => uploadVersion(loaded),
+              ),
+              const SizedBox(width: 8),
+            ],
             AppIconButton(
               icon: LucideIcons.pencil,
               tooltip: l10n.editFile,
@@ -119,59 +130,144 @@ class FileDetailPage extends ConsumerWidget {
                   .read(projectFileProvider(_key).future)
                   .catchError((_) => f);
             },
+            maxWidth: twoColumns
+                ? AppPage.maxGridWidth
+                : AppPage.maxContentWidth,
             slivers: [
-              if (f.latest case final latest?) ...[
-                SliverToBoxAdapter(child: _Preview(version: latest)),
-                const SliverToBoxAdapter(child: SizedBox(height: 12)),
+              if (twoColumns)
+                SliverCrossAxisGroup(
+                  slivers: [
+                    SliverCrossAxisExpanded(
+                      flex: 1,
+                      sliver: SliverMainAxisGroup(
+                        slivers: [
+                          if (f.latest case final latest?) ...[
+                            SliverToBoxAdapter(
+                              child: _Preview(version: latest),
+                            ),
+                            const SliverToBoxAdapter(
+                              child: SizedBox(height: 12),
+                            ),
+                            SliverToBoxAdapter(
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: AppButton(
+                                      label: l10n.open,
+                                      icon: LucideIcons.externalLink,
+                                      variant: AppButtonVariant.outline,
+                                      onPressed: () =>
+                                          openLink(context, latest.url),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: AppButton(
+                                      label: l10n.download,
+                                      icon: LucideIcons.download,
+                                      variant: AppButtonVariant.outline,
+                                      onPressed: () =>
+                                          openLink(context, latest.downloadUrl),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    SliverConstrainedCrossAxis(
+                      maxExtent: 412,
+                      sliver: SliverPadding(
+                        padding: const EdgeInsets.only(left: 32),
+                        sliver: SliverMainAxisGroup(
+                          slivers: [
+                            SliverToBoxAdapter(
+                              child: Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      l10n.versionHistory,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: context.text.titleMedium,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    l10n.versionsCount(f.versions.length),
+                                    style: context.text.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SliverToBoxAdapter(
+                              child: SizedBox(height: 10),
+                            ),
+                            SliverToBoxAdapter(
+                              child: _History(versions: f.versions),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              else ...[
+                if (f.latest case final latest?) ...[
+                  SliverToBoxAdapter(child: _Preview(version: latest)),
+                  const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                  SliverToBoxAdapter(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: AppButton(
+                            label: l10n.open,
+                            icon: LucideIcons.externalLink,
+                            variant: AppButtonVariant.outline,
+                            onPressed: () => openLink(context, latest.url),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: AppButton(
+                            label: l10n.download,
+                            icon: LucideIcons.download,
+                            variant: AppButtonVariant.outline,
+                            onPressed: () =>
+                                openLink(context, latest.downloadUrl),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
                 SliverToBoxAdapter(
                   child: Row(
                     children: [
-                      Expanded(
-                        child: AppButton(
-                          label: l10n.open,
-                          icon: LucideIcons.externalLink,
-                          variant: AppButtonVariant.outline,
-                          onPressed: () => openLink(context, latest.url),
+                      Flexible(
+                        child: Text(
+                          l10n.versionHistory,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.titleMedium,
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Expanded(
-                        child: AppButton(
-                          label: l10n.download,
-                          icon: LucideIcons.download,
-                          variant: AppButtonVariant.outline,
-                          onPressed: () =>
-                              openLink(context, latest.downloadUrl),
-                        ),
+                      Text(
+                        l10n.versionsCount(f.versions.length),
+                        style: context.text.bodySmall,
                       ),
                     ],
                   ),
                 ),
+                const SliverToBoxAdapter(child: SizedBox(height: 10)),
+                SliverToBoxAdapter(child: _History(versions: f.versions)),
               ],
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
-              SliverToBoxAdapter(
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        l10n.versionHistory,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.text.titleMedium,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      l10n.versionsCount(f.versions.length),
-                      style: context.text.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 10)),
-              SliverToBoxAdapter(child: _History(versions: f.versions)),
             ],
-            bottomAction: isAdmin
+            bottomAction: isAdmin && !wide
                 ? AppButton(
                     label: l10n.uploadNewVersion,
                     icon: LucideIcons.upload,

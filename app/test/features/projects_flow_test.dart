@@ -68,11 +68,17 @@ final _file = ProjectFile(
   versions: [_version(2, 'Ustunlar kuchaytirildi'), _version(1, 'Birinchi')],
 );
 
-Future<void> _pump(WidgetTester tester, AppUser user) async {
+Future<void> _pump(
+  WidgetTester tester,
+  AppUser user, {
+  Size size = const Size(375, 812),
+}) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
-  await tester.binding.setSurfaceSize(const Size(375, 812));
-  addTearDown(() => tester.binding.setSurfaceSize(null));
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
 
   final auth = _MockAuthRepository();
   when(auth.hasToken).thenAnswer((_) async => true);
@@ -163,5 +169,41 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Yangi versiyani yuklash'), findsOneWidget);
+  });
+
+  testWidgets('desktop: sidebar, project grid and two-column detail', (
+    tester,
+  ) async {
+    await _pump(tester, _admin, size: const Size(1440, 900));
+
+    // Sidebar instead of the bottom bar; primary action in the header.
+    expect(find.text('Obyektlar'), findsWidgets);
+    expect(find.text('Odamlar'), findsOneWidget);
+    expect(find.text('Yangi obyekt'), findsOneWidget);
+    expect(find.text(_admin.name), findsOneWidget);
+
+    await tester.tap(find.text('Yunusobod Residence'));
+    await tester.pumpAndSettle();
+
+    // Sidebar stays; overview and files are side by side.
+    expect(find.text('Odamlar'), findsOneWidget);
+    expect(find.text('Fayl yuklash'), findsOneWidget);
+    expect(find.text('Boshqarish'), findsOneWidget);
+    final files = tester.getTopLeft(find.text('Karkas chizmalari'));
+    final foremen = tester.getTopLeft(find.text('Boshqarish'));
+    expect(files.dx, greaterThan(foremen.dx));
+
+    await tester.tap(find.text('Karkas chizmalari'));
+    await tester.pumpAndSettle();
+    expect(find.text('Yangi versiyani yuklash'), findsOneWidget);
+  });
+
+  testWidgets('iPad portrait uses the rail', (tester) async {
+    await _pump(tester, _admin, size: const Size(820, 1180));
+
+    expect(find.text('Yangi obyekt'), findsOneWidget);
+    await tester.tap(find.text('Yunusobod Residence'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fayl yuklash'), findsOneWidget);
   });
 }

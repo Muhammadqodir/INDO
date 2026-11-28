@@ -24,6 +24,7 @@ abstract final class AppTheme {
       ),
       scaffoldBackgroundColor: c.background,
       splashFactory: NoSplash.splashFactory,
+      hoverColor: c.muted.withValues(alpha: 0.6),
       extensions: const [c],
     );
 
