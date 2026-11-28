@@ -1,0 +1,8 @@
+# The indo-website app (Coolify static build pack) serves the repo root.
+# Keep the API and app sources out of that image.
+backend
+app
+scripts
+.claude
+CLAUDE.md
+*.md

@@ -4,11 +4,14 @@ INDO is a platform that automates management of **property development**
 (apartments, houses, offices) — from architectural design to ready / keys in hand.
 "Development" in this project means real-estate construction, not software.
 
-Right now the repo holds only the brand assets and the coming soon page at https://indo.uz.
+The repo holds the coming soon page (https://indo.uz), the Laravel API (`backend/`)
+and the Flutter app (`app/`).
 
 ## Files
 
 - `index.html` — single-file coming soon page (inline CSS/JS, no build step).
+- `backend/` — Laravel 13 REST API (PHP 8.4), Sanctum bearer tokens. See "Backend".
+- `app/` — Flutter app (iOS, Android, web). See "App".
 - `assets/logo*.svg`, `assets/mark*.svg`, `favicon.svg` — black & white logo.
   The O is half outlined, half solid: "from blueprint to built". Keep logo B/W.
 
@@ -22,9 +25,49 @@ The page is trilingual: **Uzbek (default)**, Russian, English.
 - Keep pipeline stage names short — they must fit five across at 375px width.
   Uzbek stages: Dizayn · Tasdiq · Qurilish · Pardoz · Tayyor.
 
+## Roles
+
+Two roles: `admin` and `foreman` (prorab). Accounts are created by an admin; people sign in
+with **login + password** (no email).
+- Admin: manages users and projects (obyektlar), uploads project files, assigns foremen
+  (or creates a new one right from the assignment sheet).
+- Foreman: read-only — sees only projects they are assigned to, with files and version history.
+
+## Backend (`backend/`)
+
+- API is versioned under `/api/v1`: `auth/login`, `auth/me`, `auth/logout`, `users` (apiResource),
+  `projects` (apiResource; foremen get only assigned ones), `PUT projects/{p}/foremen`,
+  `projects/{p}/files` (apiResource, scoped), `POST projects/{p}/files/{f}/versions`,
+  `GET downloads/{version}` (signed, expiring link — no bearer token; used by `<img>`/browser).
+- Project = stage (`design → approval → construction → finishing → ready`), address, foremen.
+  ProjectFile = category (`render`, `structure`, `schema`, `other`) + numbered versions; each upload
+  is a new `ProjectFileVersion`, nothing is overwritten. Access rules live in `ProjectPolicy`.
+- Files are stored on the `local` disk under `storage/app/private/projects/{project}/{file}/`.
+  Upload limit: `UPLOAD_MAX_KB` (`config/indo.php`) and `docker/php.ini` — keep them in sync.
+- Layout: `app/Enums/UserRole`, `Http/Controllers/Api/V1`, `Http/Requests` (validation),
+  `Http/Resources` (JSON shape), `Policies` (authorization). Keep controllers thin.
+- Responses follow `Accept-Language` (uz default, ru, en). Our strings live in
+  `lang/{en,ru,uz_Latn}/messages.php`, `fields.php`, `roles.php`; the rest comes from laravel-lang.
+- First admin is seeded from `ADMIN_LOGIN` / `ADMIN_PASSWORD` in `.env` (`php artisan db:seed`).
+- Local DB is SQLite. Run: `php artisan serve`; test: `php artisan test`; style: `vendor/bin/pint`.
+  Local seed adds demo foreman `prorab` / `password` and two projects.
+
+## App (`app/`)
+
+- Riverpod 3 (state), go_router (routing + auth redirects), Dio (HTTP), flutter_secure_storage (token).
+- Feature-first: `lib/features/<feature>/{data,domain,application,presentation}`; shared code in `lib/core`.
+  Tabs: Projects, People (admin only), More. Project and file detail pages are full-screen routes
+  (`/projects/:id`, `/projects/:id/files/:fileId`); admin mutations go through `projectActionsProvider`.
+- shadcn-style UI kit in `lib/core/ui` — tokens in `app_colors.dart`, widgets in `ui/widgets`.
+  Build screens from these widgets; don't hardcode colors.
+- Strings: `lib/l10n/app_{uz,ru,en}.arb` → `flutter gen-l10n`. Every string goes in all three.
+- API host: `--dart-define=API_BASE_URL=https://…` (defaults to localhost:8000; 10.0.2.2 on Android emulator).
+- Check: `flutter analyze` and `flutter test`. `.claude/launch.json` serves the API and a web build.
+
 ## Deployment
 
-Hosted on the INDO server via **Coolify** (not GitHub Pages).
+The landing page is hosted on the INDO server via **Coolify** (not GitHub Pages).
+The API and app are not deployed yet.
 - Coolify dashboard: https://panel.indo.uz
 - Coolify project `INDO` → app `indo-website` (uuid `st6bqxapfklp7iaax7nbgghz`),
   static build pack, built from `main` of github.com/Muhammadqodir/INDO.

@@ -1,0 +1,208 @@
+{
+  "@@locale": "en",
+  "appName": "INDO",
+  "loginTitle": "Sign in",
+  "loginSubtitle": "Enter the login and password you got from the administrator.",
+  "loginLabel": "Login",
+  "passwordLabel": "Password",
+  "signIn": "Sign in",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "fieldRequired": "This field is required",
+  "networkError": "Can't reach the server. Check your connection.",
+  "unknownError": "Something went wrong. Please try again.",
+  "forbiddenError": "You don't have access to this.",
+  "retry": "Try again",
+  "tabProjects": "Projects",
+  "tabPeople": "People",
+  "tabMore": "More",
+  "projectsTitle": "Projects",
+  "projectsEmptySubtitle": "No projects yet",
+  "projectsEmptyTitle": "Add your first project",
+  "projectsEmptyBody": "Add a name and address, then upload drawings and assign foremen.",
+  "newProject": "New project",
+  "peopleTitle": "People",
+  "searchHint": "Name, login or phone",
+  "filterAll": "All",
+  "roleAdmin": "Admin",
+  "roleForeman": "Foreman",
+  "newUser": "New user",
+  "editUser": "Edit user",
+  "nameLabel": "Full name",
+  "phoneLabel": "Phone",
+  "roleLabel": "Role",
+  "passwordNewHint": "At least 8 characters",
+  "passwordKeepHint": "Leave empty to keep the current one",
+  "newPasswordLabel": "New password",
+  "activeLabel": "Can sign in",
+  "activeHint": "Turn off to block access without deleting the account.",
+  "inactiveBadge": "Disabled",
+  "youBadge": "You",
+  "save": "Save",
+  "create": "Create",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "deleteUser": "Delete user",
+  "deleteUserTitle": "Delete this user?",
+  "saved": "Saved",
+  "userCreated": "User created",
+  "noUsersFound": "No one found",
+  "noUsersFoundBody": "Try a different search or filter.",
+  "moreTitle": "More",
+  "account": "Account",
+  "language": "Language",
+  "signOut": "Sign out",
+  "signOutTitle": "Sign out of INDO?",
+  "signOutBody": "You will need your login and password to come back.",
+  "menu": "Menu",
+  "close": "Close",
+  "peopleCount": "{count, plural, =0{No users} =1{1 user} other{{count} users}}",
+  "@peopleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteUserBody": "{name} will no longer be able to sign in. This can't be undone.",
+  "@deleteUserBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "userDeleted": "User deleted",
+  "foremanProjectsEmptyTitle": "No projects yet",
+  "foremanProjectsEmptyBody": "When the administrator assigns you to a project, it will appear here.",
+  "noProjectsFound": "Nothing found",
+  "noProjectsFoundBody": "Try a different search or stage.",
+  "projectSearchHint": "Name or address",
+  "statusDesign": "Design",
+  "statusApproval": "Permits",
+  "statusConstruction": "Build",
+  "statusFinishing": "Finish",
+  "statusReady": "Ready",
+  "stageLabel": "Stage",
+  "editProject": "Edit project",
+  "projectNameLabel": "Project name",
+  "projectNameHint": "e.g. Yunusobod Residence",
+  "addressLabel": "Address",
+  "descriptionLabel": "Description",
+  "optional": "Optional",
+  "projectCreated": "Project created",
+  "deleteProject": "Delete project",
+  "deleteProjectTitle": "Delete this project?",
+  "projectDeleted": "Project deleted",
+  "moreActions": "More actions",
+  "foremenTitle": "Foremen",
+  "noForemenAssigned": "No foremen assigned",
+  "manage": "Manage",
+  "assignForemen": "Assign foremen",
+  "assignForemenHint": "Assigned foremen see this project and its files.",
+  "newForeman": "New foreman",
+  "noForemenYet": "No foremen yet",
+  "noForemenYetBody": "Create a foreman account to assign it here.",
+  "foremenSaved": "Foremen updated",
+  "filesTitle": "Files",
+  "categoryRender": "Renders",
+  "categoryStructure": "Structural",
+  "categorySchema": "Schemas",
+  "categoryOther": "Other",
+  "categoryLabel": "Type",
+  "noFilesTitle": "No files yet",
+  "noFilesAdminBody": "Upload renders, structural drawings and schemas.",
+  "noFilesForemanBody": "The administrator hasn't uploaded files here yet.",
+  "uploadFile": "Upload file",
+  "chooseFile": "Choose a file",
+  "uploadFormatsHint": "PDF, images, DWG, 3D models, office files — up to 200 MB",
+  "changeFile": "Change",
+  "fileNameLabel": "Name",
+  "noteLabel": "What changed",
+  "noteHint": "e.g. Facade colors updated",
+  "upload": "Upload",
+  "fileUploaded": "File uploaded",
+  "fileTooLarge": "The file is larger than 200 MB.",
+  "uploadNewVersion": "Upload new version",
+  "versionHistory": "Version history",
+  "currentVersion": "Current",
+  "open": "Open",
+  "download": "Download",
+  "cantOpenFile": "Couldn't open the file.",
+  "editFile": "Edit file",
+  "deleteFile": "Delete file",
+  "deleteFileTitle": "Delete this file?",
+  "fileDeleted": "File deleted",
+  "projectsCount": "{count, plural, =0{No projects} =1{1 project} other{{count} projects}}",
+  "@projectsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filesCount": "{count, plural, =0{No files} =1{1 file} other{{count} files}}",
+  "@filesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "versionsCount": "{count, plural, =1{1 version} other{{count} versions}}",
+  "@versionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "saveSelected": "{count, plural, =0{Save — no foremen} =1{Save — 1 foreman} other{Save — {count} foremen}}",
+  "@saveSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "uploading": "Uploading… {percent}%",
+  "@uploading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "versionShort": "v{version}",
+  "@versionShort": {
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "versionUploaded": "Version {version} uploaded",
+  "@versionUploaded": {
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteProjectBody": "{name} and all its files will be deleted. This can't be undone.",
+  "@deleteProjectBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteFileBody": "{name} and all its versions will be deleted. This can't be undone.",
+  "@deleteFileBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
+}
