@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Trigger a Coolify redeploy of the indo.uz website (pulls latest `main` from GitHub).
+# Trigger a Coolify redeploy (pulls latest `main` from GitHub).
+# APP_UUID: website (default), indo-api 95n9hpcv1syvndw2afkbiws3, indo-app aynaxlff6zim3nl9yumxmc6p.
 # Token: $COOLIFY_TOKEN, or the file at $COOLIFY_TOKEN_FILE. Never commit the token.
 set -euo pipefail
 
@@ -15,6 +16,6 @@ if [ -z "${COOLIFY_TOKEN:-}" ]; then
   fi
 fi
 
-curl -fsS -H "Authorization: Bearer $COOLIFY_TOKEN" \
+curl -fsS -X POST -H "Authorization: Bearer $COOLIFY_TOKEN" \
   "$COOLIFY_URL/api/v1/deploy?uuid=$APP_UUID&force=false"
 echo

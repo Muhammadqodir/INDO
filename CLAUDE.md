@@ -66,17 +66,24 @@ with **login + password** (no email).
 
 ## Deployment
 
-The landing page is hosted on the INDO server via **Coolify** (not GitHub Pages).
-The API and app are not deployed yet.
-- Coolify dashboard: https://panel.indo.uz
-- Coolify project `INDO` → app `indo-website` (uuid `st6bqxapfklp7iaax7nbgghz`),
-  static build pack, built from `main` of github.com/Muhammadqodir/INDO.
-- Domains: `https://indo.uz` (primary), `https://www.indo.uz` redirects to it. HTTPS via Let's Encrypt (Traefik).
-- Pushing to `main` does **not** auto-deploy yet. After pushing, redeploy with:
+Everything runs on the INDO server via **Coolify** (not GitHub Pages), project `INDO`, built from
+`main` of github.com/Muhammadqodir/INDO. Dashboard: https://panel.indo.uz.
+
+| Coolify app    | uuid                       | URL                 | Build                                  |
+|----------------|----------------------------|---------------------|----------------------------------------|
+| `indo-website` | `st6bqxapfklp7iaax7nbgghz` | https://indo.uz     | static, repo root (`.dockerignore` drops `backend/`, `app/`) |
+| `indo-api`     | `95n9hpcv1syvndw2afkbiws3` | https://api.indo.uz | `backend/Dockerfile` (PHP 8.4 + Apache) |
+| `indo-app`     | `aynaxlff6zim3nl9yumxmc6p` | https://app.indo.uz | `app/Dockerfile` (Flutter 3.47 web → nginx) |
+
+- `www.indo.uz` redirects to `indo.uz`. HTTPS via Let's Encrypt (Traefik); `*.indo.uz` points at the server.
+- API data (SQLite DB + uploaded files) is in the persistent volume mounted at
+  `/var/www/html/storage`. The container migrates and ensures the admin (from `ADMIN_LOGIN` /
+  `ADMIN_PASSWORD` env) on every start. Env vars are set in Coolify, not in the repo.
+- Pushing to `main` does **not** auto-deploy. After pushing, redeploy an app with:
 
   ```bash
-  COOLIFY_TOKEN_FILE=/path/to/coolify-api-token ./scripts/deploy.sh
+  APP_UUID=<uuid> COOLIFY_TOKEN_FILE=/path/to/coolify-api-token ./scripts/deploy.sh
   ```
 
-  or press Redeploy in the Coolify UI.
-- Never commit server passwords or the Coolify API token.
+  (`APP_UUID` defaults to the website) or press Redeploy in the Coolify UI.
+- Never commit server passwords, the Coolify API token or production env values.
