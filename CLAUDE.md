@@ -56,8 +56,8 @@ with **login + password** (no email).
 
 - Riverpod 3 (state), go_router (routing + auth redirects), Dio (HTTP), flutter_secure_storage (token).
 - Feature-first: `lib/features/<feature>/{data,domain,application,presentation}`; shared code in `lib/core`.
-  Tabs: Projects, People (admin only), More. Project and file detail pages are full-screen routes
-  (`/projects/:id`, `/projects/:id/files/:fileId`); admin mutations go through `projectActionsProvider`.
+  Tabs: Projects, People (admin only), More. Project and file detail pages are nested routes
+  (`/projects/:id`, `/projects/:id/files/:fileId`) inside the shell with their own app bar; admin mutations go through `projectActionsProvider`.
 - shadcn-style UI kit in `lib/core/ui` — tokens in `app_colors.dart`, widgets in `ui/widgets`.
   Build screens from these widgets; don't hardcode colors.
 - Strings: `lib/l10n/app_{uz,ru,en}.arb` → `flutter gen-l10n`. Every string goes in all three.
