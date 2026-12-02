@@ -7,12 +7,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/app_colors.dart';
 import '../../../core/ui/breakpoints.dart';
+import '../../../core/ui/motion.dart';
+import '../../../core/ui/widgets/app_page.dart';
 import '../../../core/ui/widgets/app_avatar.dart';
-import '../../../core/ui/widgets/app_button.dart';
 import '../../../core/ui/widgets/app_logo.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/presentation/role_label.dart';
-import '../../more/presentation/account_panel.dart';
 
 class _Tab {
   const _Tab(this.branch, this.icon, this.label);
@@ -22,17 +22,14 @@ class _Tab {
   final String Function(AppLocalizations) label;
 }
 
-/// Phones: top bar with the logo, page body, bottom tab bar.
+/// Phones: page body (each tab brings its own large title) and a frosted
+/// bottom tab bar that content scrolls beneath.
 /// iPad / desktop: side rail (medium) or sidebar (expanded) with the account
 /// at the bottom. Tabs depend on role: only admins see People.
 class AppShell extends ConsumerWidget {
-  const AppShell({super.key, required this.shell, this.detail = false});
+  const AppShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
-
-  /// A detail page (project, file) is open: it has its own app bar, so the
-  /// phone top bar is hidden.
-  final bool detail;
 
   static final _tabs = [
     _Tab(0, LucideIcons.layers, (l) => l.tabProjects),
@@ -50,8 +47,10 @@ class AppShell extends ConsumerWidget {
         if (t.branch != 1 || isAdmin) t,
     ];
 
-    void select(int branch) =>
-        shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
+    void select(int branch) {
+      if (branch != shell.currentIndex) Haptics.selection();
+      shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
+    }
 
     final size = context.windowSize;
     if (size != WindowSize.compact) {
@@ -76,16 +75,8 @@ class AppShell extends ConsumerWidget {
     }
 
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        top: !detail,
-        child: Column(
-          children: [
-            if (!detail) const _TopBar(),
-            Expanded(child: shell),
-          ],
-        ),
-      ),
+      extendBody: true,
+      body: shell,
       bottomNavigationBar: _BottomNav(
         tabs: tabs,
         currentBranch: shell.currentIndex,
@@ -326,40 +317,6 @@ class _AccountTile extends StatelessWidget {
   }
 }
 
-class _TopBar extends StatelessWidget {
-  const _TopBar();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 52,
-      width: double.infinity,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          const AppLogo(height: 18),
-          Positioned(
-            right: 8,
-            child: AppIconButton(
-              icon: LucideIcons.ellipsis,
-              tooltip: context.l10n.menu,
-              onPressed: () => showModalBottomSheet<void>(
-                context: context,
-                useSafeArea: true,
-                useRootNavigator: true,
-                builder: (_) => const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 0, 16, 24),
-                  child: AccountPanel(),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _BottomNav extends StatelessWidget {
   const _BottomNav({
     required this.tabs,
@@ -376,11 +333,9 @@ class _BottomNav extends StatelessWidget {
     final c = context.colors;
     final l10n = context.l10n;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.card,
-        border: Border(top: BorderSide(color: c.border)),
-      ),
+    return FrostedBar(
+      opacity: 0.86,
+      border: Border(top: BorderSide(color: c.border, width: 0.5)),
       child: SafeArea(
         top: false,
         child: SizedBox(
@@ -444,7 +399,12 @@ class _NavItem extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Icon(icon, size: 22, color: color),
+            AnimatedScale(
+              scale: selected ? 1.08 : 1,
+              duration: Motion.medium,
+              curve: Motion.spring,
+              child: Icon(icon, size: 22, color: color),
+            ),
             const SizedBox(height: 4),
             Text(
               label,

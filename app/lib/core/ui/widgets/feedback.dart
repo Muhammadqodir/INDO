@@ -1,15 +1,15 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../app_colors.dart';
+import '../motion.dart';
 import 'app_button.dart';
 
-void showToast(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
-}
+export 'toast.dart' show ToastType, showToast;
 
-/// shadcn AlertDialog. Resolves to true when confirmed.
+/// Confirmation dialog. Resolves to true when confirmed. On iPhone / iPad it
+/// is the native alert (destructive action in red); elsewhere a shadcn
+/// AlertDialog.
 Future<bool> showConfirmDialog(
   BuildContext context, {
   required String title,
@@ -18,6 +18,35 @@ Future<bool> showConfirmDialog(
   required String cancelLabel,
   bool destructive = false,
 }) async {
+  if (destructive) Haptics.warning();
+
+  if (isApplePlatform) {
+    final result = await showCupertinoDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (context) => CupertinoAlertDialog(
+        title: Text(title),
+        content: Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(body),
+        ),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(cancelLabel),
+          ),
+          CupertinoDialogAction(
+            isDestructiveAction: destructive,
+            isDefaultAction: !destructive,
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
+  }
+
   final result = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(

@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../app_colors.dart';
+import '../motion.dart';
 
 enum AppButtonVariant { primary, secondary, outline, ghost, destructive }
 
 enum AppButtonSize { sm, md, lg }
 
-/// shadcn-style button: flat, 1px border on outline, subtle press state.
-class AppButton extends StatelessWidget {
+/// shadcn-style button: flat, 1px border on outline. Presses shrink it
+/// slightly (like native buttons) and loading crossfades to a spinner.
+class AppButton extends StatefulWidget {
   const AppButton({
     super.key,
     required this.label,
@@ -28,7 +30,39 @@ class AppButton extends StatelessWidget {
   final bool expand;
 
   @override
+  State<AppButton> createState() => _AppButtonState();
+}
+
+class _AppButtonState extends State<AppButton> {
+  final _states = WidgetStatesController();
+  bool _pressed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _states.addListener(() {
+      final pressed = _states.value.contains(WidgetState.pressed);
+      if (pressed != _pressed) setState(() => _pressed = pressed);
+    });
+  }
+
+  @override
+  void dispose() {
+    _states.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final AppButton(
+      :label,
+      :onPressed,
+      :icon,
+      :variant,
+      :size,
+      :loading,
+      :expand,
+    ) = widget;
     final c = context.colors;
     final (bg, fg, borderColor) = switch (variant) {
       AppButtonVariant.primary => (c.primary, c.primaryForeground, c.primary),
@@ -63,57 +97,81 @@ class AppButton extends StatelessWidget {
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (loading)
-          SizedBox.square(
-            dimension: iconSize - 2,
-            child: CircularProgressIndicator(strokeWidth: 2, color: fg),
-          )
-        else if (icon != null)
-          Icon(icon, size: iconSize),
-        if (loading || icon != null) const SizedBox(width: 8),
+        AnimatedSize(
+          duration: Motion.fast,
+          curve: Motion.curve,
+          child: AnimatedSwitcher(
+            duration: Motion.fast,
+            transitionBuilder: (child, a) => FadeTransition(
+              opacity: a,
+              child: ScaleTransition(scale: a, child: child),
+            ),
+            child: loading
+                ? Padding(
+                    key: const ValueKey('spinner'),
+                    padding: const EdgeInsets.only(right: 8),
+                    child: AppSpinner(size: iconSize - 2, color: fg),
+                  )
+                : icon != null
+                ? Padding(
+                    key: ValueKey(icon),
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Icon(icon, size: iconSize),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ),
         Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
       ],
     );
 
-    return Opacity(
-      opacity: enabled || loading ? 1 : 0.5,
-      child: TextButton(
-        onPressed: loading ? () {} : onPressed,
-        style: ButtonStyle(
-          minimumSize: WidgetStatePropertyAll(
-            Size(expand ? double.infinity : 0, height),
-          ),
-          padding: WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: hPad),
-          ),
-          foregroundColor: WidgetStatePropertyAll(fg),
-          iconColor: WidgetStatePropertyAll(fg),
-          backgroundColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.pressed) && !loading ? pressedBg : bg,
-          ),
-          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(
-                size == AppButtonSize.lg ? AppRadius.lg : AppRadius.md,
+    return AnimatedScale(
+      scale: _pressed && enabled && !loading ? 0.97 : 1,
+      duration: _pressed ? const Duration(milliseconds: 90) : Motion.medium,
+      curve: _pressed ? Curves.easeOut : Motion.spring,
+      child: AnimatedOpacity(
+        opacity: enabled || loading ? 1 : 0.5,
+        duration: Motion.fast,
+        child: TextButton(
+          statesController: _states,
+          onPressed: loading ? () {} : onPressed,
+          style: ButtonStyle(
+            minimumSize: WidgetStatePropertyAll(
+              Size(expand ? double.infinity : 0, height),
+            ),
+            padding: WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: hPad),
+            ),
+            foregroundColor: WidgetStatePropertyAll(fg),
+            iconColor: WidgetStatePropertyAll(fg),
+            backgroundColor: WidgetStateProperty.resolveWith(
+              (s) =>
+                  s.contains(WidgetState.pressed) && !loading ? pressedBg : bg,
+            ),
+            overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(
+                  size == AppButtonSize.lg ? AppRadius.lg : AppRadius.md,
+                ),
+                side: BorderSide(color: borderColor),
               ),
-              side: BorderSide(color: borderColor),
+            ),
+            textStyle: WidgetStatePropertyAll(
+              TextStyle(
+                fontSize: fontSize,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.1,
+              ),
+            ),
+            mouseCursor: WidgetStatePropertyAll(
+              enabled && !loading
+                  ? SystemMouseCursors.click
+                  : SystemMouseCursors.basic,
             ),
           ),
-          textStyle: WidgetStatePropertyAll(
-            TextStyle(
-              fontSize: fontSize,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.1,
-            ),
-          ),
-          mouseCursor: WidgetStatePropertyAll(
-            enabled && !loading
-                ? SystemMouseCursors.click
-                : SystemMouseCursors.basic,
-          ),
+          child: child,
         ),
-        child: child,
       ),
     );
   }

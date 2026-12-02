@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/app_colors.dart';
+import '../../../core/ui/motion.dart';
 import '../../../core/ui/widgets/app_button.dart';
 import '../../../core/ui/widgets/app_logo.dart';
 import '../application/auth_controller.dart';
@@ -24,6 +25,9 @@ class SplashPage extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              // Balances the spinner below so the logo sits exactly where
+              // the native launch screen drew it — no jump on hand-off.
+              const SizedBox(height: 54),
               const AppLogo(height: 28),
               const SizedBox(height: 32),
               if (failed) ...[
@@ -54,10 +58,7 @@ class SplashPage extends ConsumerWidget {
                   ],
                 ),
               ] else
-                const SizedBox.square(
-                  dimension: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
+                const AppSpinner(size: 22),
             ],
           ),
         ),

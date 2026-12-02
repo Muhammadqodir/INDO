@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/ui/motion.dart';
+import '../../../core/ui/widgets/skeleton.dart';
 import '../../../core/ui/app_colors.dart';
 import '../../../core/ui/widgets/app_avatar.dart';
 import '../../../core/ui/widgets/app_badge.dart';
@@ -14,7 +16,6 @@ import '../../../core/ui/widgets/app_page.dart';
 import '../../../core/ui/widgets/app_text_field.dart';
 import '../../../core/ui/widgets/empty_state.dart';
 import '../../../core/ui/widgets/feedback.dart';
-import '../../../core/ui/widgets/page_header.dart';
 import '../../../core/ui/widgets/segmented.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/app_user.dart';
@@ -74,16 +75,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     return AppPage(
       controller: _scroll,
       onRefresh: ref.read(usersControllerProvider.notifier).refresh,
+      title: l10n.peopleTitle,
+      subtitle: users.hasValue ? l10n.peopleCount(users.value!.total) : ' ',
       slivers: [
-        SliverToBoxAdapter(
-          child: PageHeader(
-            title: l10n.peopleTitle,
-            subtitle: users.hasValue
-                ? l10n.peopleCount(users.value!.total)
-                : ' ',
-          ),
-        ),
-        const SliverToBoxAdapter(child: SizedBox(height: 16)),
         SliverToBoxAdapter(
           child: AppTextField(
             hint: l10n.searchHint,
@@ -116,11 +110,13 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
               ),
             ),
           AsyncValue(value: final page?) => SliverToBoxAdapter(
-            child: _UserList(
-              users: page.items,
-              currentUserId: me?.id,
-              onTap: _openForm,
-              loadingMore: page.loadingMore,
+            child: FadeSlideIn(
+              child: _UserList(
+                users: page.items,
+                currentUserId: me?.id,
+                onTap: _openForm,
+                loadingMore: page.loadingMore,
+              ),
             ),
           ),
           AsyncValue(:final error?) => SliverToBoxAdapter(
@@ -135,10 +131,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
             ),
           ),
           _ => const SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.all(32),
-              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-            ),
+            child: SkeletonList(rows: 5, leadingSize: 40, circleLeading: true),
           ),
         },
       ],
@@ -185,14 +178,7 @@ class _UserList extends StatelessWidget {
             ],
           ),
         ),
-        if (loadingMore)
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: SizedBox.square(
-              dimension: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-          ),
+        if (loadingMore) const LoadingBlock(padding: 16),
       ],
     );
   }

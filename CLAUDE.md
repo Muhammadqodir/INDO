@@ -60,6 +60,15 @@ with **login + password** (no email).
   (`/projects/:id`, `/projects/:id/files/:fileId`) inside the shell with their own app bar; admin mutations go through `projectActionsProvider`.
 - shadcn-style UI kit in `lib/core/ui` — tokens in `app_colors.dart`, widgets in `ui/widgets`.
   Build screens from these widgets; don't hardcode colors.
+- Native feel (`lib/core/ui/motion.dart`): use `Motion` durations/curves, `Haptics` only for meaningful
+  moments (selection changes, results — never every tap), `FadeSlideIn` for content appearing,
+  `AppSpinner`/`LoadingBlock` (iOS spinner on Apple) and `SkeletonPulse`/`SkeletonBox` placeholders
+  (`widgets/skeleton.dart`) instead of bare spinners for page loads. Respect reduce-motion.
+- Feedback: `showToast(context, msg, type: ToastType.error)` (`widgets/toast.dart`, top on phones,
+  bottom-right when wide); `showConfirmDialog` is a Cupertino alert on iOS. Tab pages pass `title` to
+  `AppPage` (large title that collapses into a frosted bar; native pull-to-refresh); bars and the
+  bottom action are translucent (`FrostedBar`) with content scrolling beneath.
+- Fonts: SF Pro (system) in the iOS/macOS app, Inter (google_fonts) on web and Android.
 - Strings: `lib/l10n/app_{uz,ru,en}.arb` → `flutter gen-l10n`. Every string goes in all three.
 - Adaptive layout (`lib/core/ui/breakpoints.dart`): compact < 700 (phone: top bar + bottom tabs),
   medium 700–1099 (iPad portrait: side rail), expanded ≥ 1100 (desktop / iPad landscape: sidebar,

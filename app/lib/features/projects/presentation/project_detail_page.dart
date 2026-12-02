@@ -7,6 +7,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/ui/app_colors.dart';
 import '../../../core/ui/breakpoints.dart';
+import '../../../core/ui/motion.dart';
 import '../../../core/ui/widgets/app_avatar.dart';
 import '../../../core/ui/widgets/app_badge.dart';
 import '../../../core/ui/widgets/app_button.dart';
@@ -15,6 +16,7 @@ import '../../../core/ui/widgets/app_page.dart';
 import '../../../core/ui/widgets/empty_state.dart';
 import '../../../core/ui/widgets/feedback.dart';
 import '../../../core/ui/widgets/segmented.dart';
+import '../../../core/ui/widgets/skeleton.dart';
 import '../../auth/application/auth_controller.dart';
 import '../application/projects_controller.dart';
 import '../domain/project.dart';
@@ -36,6 +38,20 @@ class ProjectDetailPage extends ConsumerStatefulWidget {
 
 class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
   FileCategory? _category;
+
+  /// The large project name has scrolled away: show it in the app bar.
+  final _scrolled = ValueNotifier(false);
+
+  @override
+  void dispose() {
+    _scrolled.dispose();
+    super.dispose();
+  }
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth == 0) _scrolled.value = n.metrics.pixels > 150;
+    return false;
+  }
 
   Future<void> _refresh() async {
     ref
@@ -69,7 +85,7 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
       showToast(context, l10n.projectDeleted);
       context.go('/projects');
     } on ApiException catch (e) {
-      if (mounted) showToast(context, l10n.errorText(e));
+      if (mounted) showToast(context, l10n.errorText(e), type: ToastType.error);
     }
   }
 
@@ -102,123 +118,148 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
     // Desktop / iPad landscape: overview on the left, files on the right.
     final twoColumns = context.windowSize == WindowSize.expanded;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(loaded?.name ?? '', style: context.text.titleMedium),
-        actions: [
-          if (isAdmin && loaded != null) ...[
-            if (wide) ...[
-              AppButton(
-                label: l10n.uploadFile,
-                icon: LucideIcons.upload,
-                size: AppButtonSize.sm,
-                onPressed: _upload,
-              ),
-              const SizedBox(width: 8),
-            ],
-            AppIconButton(
-              icon: LucideIcons.pencil,
-              tooltip: l10n.editProject,
-              onPressed: () => _edit(loaded),
-            ),
-            PopupMenuButton<void>(
-              tooltip: l10n.moreActions,
-              icon: const Icon(LucideIcons.ellipsisVertical, size: 20),
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  onTap: () => _delete(loaded),
-                  child: Row(
-                    children: [
-                      Icon(
-                        LucideIcons.trash2,
-                        size: 18,
-                        color: context.colors.destructive,
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        l10n.deleteProject,
-                        style: TextStyle(color: context.colors.destructive),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(width: 4),
-          ],
-        ],
+    AppBar appBar() => AppBar(
+      shape: _scrolled.value
+          ? Border(bottom: BorderSide(color: context.colors.border, width: 0.5))
+          : null,
+      title: AnimatedOpacity(
+        // On two columns the name stays visible on the left.
+        opacity: _scrolled.value || twoColumns ? 1 : 0,
+        duration: Motion.fast,
+        child: Text(loaded?.name ?? '', style: context.text.titleMedium),
       ),
-      body: SafeArea(
-        top: false,
-        child: switch (project) {
-          AsyncValue(value: final p?) => AppPage(
-            onRefresh: _refresh,
-            maxWidth: twoColumns
-                ? AppPage.maxGridWidth
-                : AppPage.maxContentWidth,
-            slivers: [
-              if (twoColumns)
-                SliverCrossAxisGroup(
-                  slivers: [
-                    SliverConstrainedCrossAxis(
-                      maxExtent: 380,
-                      sliver: SliverToBoxAdapter(
-                        child: _Overview(
-                          project: p,
-                          isAdmin: isAdmin,
-                          onAssign: () => _assign(p),
-                        ),
-                      ),
+      actions: [
+        if (isAdmin && loaded != null) ...[
+          if (wide) ...[
+            AppButton(
+              label: l10n.uploadFile,
+              icon: LucideIcons.upload,
+              size: AppButtonSize.sm,
+              onPressed: _upload,
+            ),
+            const SizedBox(width: 8),
+          ],
+          AppIconButton(
+            icon: LucideIcons.pencil,
+            tooltip: l10n.editProject,
+            onPressed: () => _edit(loaded),
+          ),
+          PopupMenuButton<void>(
+            tooltip: l10n.moreActions,
+            icon: const Icon(LucideIcons.ellipsisVertical, size: 20),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                onTap: () => _delete(loaded),
+                child: Row(
+                  children: [
+                    Icon(
+                      LucideIcons.trash2,
+                      size: 18,
+                      color: context.colors.destructive,
                     ),
-                    SliverCrossAxisExpanded(
-                      flex: 1,
-                      sliver: SliverPadding(
-                        padding: const EdgeInsets.only(left: 32),
-                        sliver: SliverMainAxisGroup(
-                          slivers: _filesSection(files, isAdmin),
-                        ),
-                      ),
+                    const SizedBox(width: 10),
+                    Text(
+                      l10n.deleteProject,
+                      style: TextStyle(color: context.colors.destructive),
                     ),
                   ],
-                )
-              else ...[
-                SliverToBoxAdapter(
-                  child: _Overview(
-                    project: p,
-                    isAdmin: isAdmin,
-                    onAssign: () => _assign(p),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: 4),
+        ],
+      ],
+    );
+
+    return Scaffold(
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(kToolbarHeight),
+        child: ValueListenableBuilder(
+          valueListenable: _scrolled,
+          builder: (_, _, _) => appBar(),
+        ),
+      ),
+      body: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: SafeArea(
+          top: false,
+          bottom: false,
+          child: AnimatedSwitcher(
+            duration: Motion.medium,
+            child: switch (project) {
+              AsyncValue(value: final p?) => AppPage(
+                key: const ValueKey('data'),
+                onRefresh: _refresh,
+                maxWidth: twoColumns
+                    ? AppPage.maxGridWidth
+                    : AppPage.maxContentWidth,
+                slivers: [
+                  if (twoColumns)
+                    SliverCrossAxisGroup(
+                      slivers: [
+                        SliverConstrainedCrossAxis(
+                          maxExtent: 380,
+                          sliver: SliverToBoxAdapter(
+                            child: _Overview(
+                              project: p,
+                              isAdmin: isAdmin,
+                              onAssign: () => _assign(p),
+                            ),
+                          ),
+                        ),
+                        SliverCrossAxisExpanded(
+                          flex: 1,
+                          sliver: SliverPadding(
+                            padding: const EdgeInsets.only(left: 32),
+                            sliver: SliverMainAxisGroup(
+                              slivers: _filesSection(files, isAdmin),
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  else ...[
+                    SliverToBoxAdapter(
+                      child: _Overview(
+                        project: p,
+                        isAdmin: isAdmin,
+                        onAssign: () => _assign(p),
+                      ),
+                    ),
+                    const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                    ..._filesSection(files, isAdmin),
+                  ],
+                ],
+                bottomAction: isAdmin && !wide
+                    ? AppButton(
+                        label: l10n.uploadFile,
+                        icon: LucideIcons.upload,
+                        size: AppButtonSize.lg,
+                        expand: true,
+                        onPressed: _upload,
+                      )
+                    : null,
+              ),
+              AsyncValue(:final error?) => Padding(
+                key: const ValueKey('error'),
+                padding: const EdgeInsets.all(16),
+                child: EmptyState(
+                  icon: error is ForbiddenException
+                      ? LucideIcons.lock
+                      : LucideIcons.circleAlert,
+                  title: l10n.errorText(error),
+                  action: AppButton(
+                    label: l10n.retry,
+                    variant: AppButtonVariant.outline,
+                    onPressed: _refresh,
                   ),
                 ),
-                const SliverToBoxAdapter(child: SizedBox(height: 24)),
-                ..._filesSection(files, isAdmin),
-              ],
-            ],
-            bottomAction: isAdmin && !wide
-                ? AppButton(
-                    label: l10n.uploadFile,
-                    icon: LucideIcons.upload,
-                    size: AppButtonSize.lg,
-                    expand: true,
-                    onPressed: _upload,
-                  )
-                : null,
-          ),
-          AsyncValue(:final error?) => Padding(
-            padding: const EdgeInsets.all(16),
-            child: EmptyState(
-              icon: error is ForbiddenException
-                  ? LucideIcons.lock
-                  : LucideIcons.circleAlert,
-              title: l10n.errorText(error),
-              action: AppButton(
-                label: l10n.retry,
-                variant: AppButtonVariant.outline,
-                onPressed: _refresh,
               ),
-            ),
+              _ => const _DetailSkeleton(key: ValueKey('loading')),
+            },
           ),
-          _ => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-        },
+        ),
       ),
     );
   }
@@ -266,20 +307,22 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
           ),
         ),
         AsyncValue(hasValue: true) => SliverToBoxAdapter(
-          child: AppCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (final (i, file) in shown.indexed) ...[
-                  if (i > 0) const Divider(indent: 68),
-                  FileTile(
-                    file: file,
-                    onTap: () => context.push(
-                      '/projects/${widget.projectId}/files/${file.id}',
+          child: FadeSlideIn(
+            child: AppCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (final (i, file) in shown.indexed) ...[
+                    if (i > 0) const Divider(indent: 68),
+                    FileTile(
+                      file: file,
+                      onTap: () => context.push(
+                        '/projects/${widget.projectId}/files/${file.id}',
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -295,14 +338,57 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
             ),
           ),
         ),
-        _ => const SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-          ),
-        ),
+        _ => const SliverToBoxAdapter(child: SkeletonList(rows: 3)),
       },
     ];
+  }
+}
+
+/// Loading placeholder shaped like the project page.
+class _DetailSkeleton extends StatelessWidget {
+  const _DetailSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppPage.maxContentWidth),
+        child: const Padding(
+          padding: EdgeInsets.all(16),
+          child: SkeletonPulse(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonBox(
+                  height: 190,
+                  radius: AppRadius.lg,
+                  onBackground: true,
+                ),
+                SizedBox(height: 18),
+                SkeletonBox(width: 220, height: 24, onBackground: true),
+                SizedBox(height: 10),
+                SkeletonBox(width: 260, height: 12, onBackground: true),
+                SizedBox(height: 22),
+                SkeletonBox(
+                  height: 60,
+                  radius: AppRadius.lg,
+                  onBackground: true,
+                ),
+                SizedBox(height: 26),
+                SkeletonBox(width: 120, height: 16, onBackground: true),
+                SizedBox(height: 12),
+                SkeletonBox(
+                  height: 56,
+                  radius: AppRadius.lg,
+                  onBackground: true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -328,7 +414,10 @@ class _Overview extends StatelessWidget {
         if (project.coverUrl != null) ...[
           ClipRRect(
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            child: ProjectCover(url: project.coverUrl),
+            child: ProjectCover(
+              url: project.coverUrl,
+              heroTag: projectCoverHeroTag(project.id),
+            ),
           ),
           const SizedBox(height: 16),
         ],

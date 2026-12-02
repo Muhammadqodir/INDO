@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/app_colors.dart';
 import '../../../core/ui/breakpoints.dart';
+import '../../../core/ui/motion.dart';
 import '../../../core/ui/widgets/app_avatar.dart';
 import '../../../core/ui/widgets/app_badge.dart';
 import '../../../core/ui/widgets/app_button.dart';
@@ -16,8 +17,8 @@ import '../../../core/ui/widgets/app_page.dart';
 import '../../../core/ui/widgets/app_text_field.dart';
 import '../../../core/ui/widgets/empty_state.dart';
 import '../../../core/ui/widgets/feedback.dart';
-import '../../../core/ui/widgets/page_header.dart';
 import '../../../core/ui/widgets/segmented.dart';
+import '../../../core/ui/widgets/skeleton.dart';
 import '../../auth/application/auth_controller.dart';
 import '../application/projects_controller.dart';
 import '../domain/project.dart';
@@ -36,6 +37,17 @@ class ProjectsPage extends ConsumerStatefulWidget {
 class _ProjectsPageState extends ConsumerState<ProjectsPage> {
   final _scroll = ScrollController();
   Timer? _debounce;
+
+  /// Projects whose card already played its entrance animation.
+  final _appeared = <int>{};
+
+  /// Staggered fade-in for the first screenful after a load; cards that
+  /// arrive later (pagination) fade in without delay, and only once.
+  Widget _entrance(int index, int id, Widget child) => FadeSlideIn(
+    enabled: _appeared.add(id),
+    delay: Duration(milliseconds: index < 8 ? 45 * index : 0),
+    child: child,
+  );
 
   @override
   void initState() {
@@ -80,14 +92,13 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
     final total = projects.value?.total;
     final showFilters = isAdmin || (total ?? 0) > 3 || !filter.isEmpty;
     final wide = context.isWide;
-    const loadingMore = Padding(
-      padding: EdgeInsets.all(16),
-      child: Center(
-        child: SizedBox.square(
-          dimension: 20,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-      ),
+    const loadingMore = LoadingBlock(padding: 16);
+    if (!projects.hasValue) _appeared.clear();
+    const gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: 400,
+      mainAxisExtent: 296,
+      mainAxisSpacing: 16,
+      crossAxisSpacing: 16,
     );
 
     // Search + status chips: stacked on phones, one row on wide screens.
@@ -110,22 +121,17 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
       controller: _scroll,
       maxWidth: wide ? AppPage.maxGridWidth : AppPage.maxContentWidth,
       onRefresh: ref.read(projectsControllerProvider.notifier).refresh,
+      title: l10n.projectsTitle,
+      subtitle: total == null ? ' ' : l10n.projectsCount(total),
+      headerTrailing: wide && isAdmin
+          ? AppButton(
+              label: l10n.newProject,
+              icon: LucideIcons.plus,
+              onPressed: _create,
+            )
+          : null,
       slivers: [
-        SliverToBoxAdapter(
-          child: PageHeader(
-            title: l10n.projectsTitle,
-            subtitle: total == null ? ' ' : l10n.projectsCount(total),
-            trailing: wide && isAdmin
-                ? AppButton(
-                    label: l10n.newProject,
-                    icon: LucideIcons.plus,
-                    onPressed: _create,
-                  )
-                : null,
-          ),
-        ),
         if (showFilters) ...[
-          SliverToBoxAdapter(child: SizedBox(height: wide ? 24 : 16)),
           if (wide)
             SliverToBoxAdapter(
               child: Row(
@@ -141,8 +147,8 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
             const SliverToBoxAdapter(child: SizedBox(height: 12)),
             SliverToBoxAdapter(child: chips),
           ],
+          SliverToBoxAdapter(child: SizedBox(height: wide ? 20 : 16)),
         ],
-        SliverToBoxAdapter(child: SizedBox(height: wide ? 20 : 16)),
         switch (projects) {
           AsyncValue(value: final page?, isLoading: false)
               when page.items.isEmpty =>
@@ -166,17 +172,16 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
           AsyncValue(value: final page?) when wide => SliverMainAxisGroup(
             slivers: [
               SliverGrid.builder(
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 400,
-                  mainAxisExtent: 296,
-                  mainAxisSpacing: 16,
-                  crossAxisSpacing: 16,
-                ),
+                gridDelegate: gridDelegate,
                 itemCount: page.items.length,
-                itemBuilder: (context, i) => ProjectCard(
-                  project: page.items[i],
-                  fill: true,
-                  onTap: () => context.push('/projects/${page.items[i].id}'),
+                itemBuilder: (context, i) => _entrance(
+                  i,
+                  page.items[i].id,
+                  ProjectCard(
+                    project: page.items[i],
+                    fill: true,
+                    onTap: () => context.push('/projects/${page.items[i].id}'),
+                  ),
                 ),
               ),
               if (page.loadingMore)
@@ -188,9 +193,14 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
             separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (context, i) => i == page.items.length
                 ? loadingMore
-                : ProjectCard(
-                    project: page.items[i],
-                    onTap: () => context.push('/projects/${page.items[i].id}'),
+                : _entrance(
+                    i,
+                    page.items[i].id,
+                    ProjectCard(
+                      project: page.items[i],
+                      onTap: () =>
+                          context.push('/projects/${page.items[i].id}'),
+                    ),
                   ),
           ),
           AsyncValue(:final error?) => SliverToBoxAdapter(
@@ -204,11 +214,15 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
               ),
             ),
           ),
-          _ => const SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.all(32),
-              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-            ),
+          _ when wide => SliverGrid.builder(
+            gridDelegate: gridDelegate,
+            itemCount: 6,
+            itemBuilder: (_, _) => const ProjectCardSkeleton(fill: true),
+          ),
+          _ => SliverList.separated(
+            itemCount: 3,
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
+            itemBuilder: (_, _) => const ProjectCardSkeleton(),
           ),
         },
       ],
@@ -251,12 +265,19 @@ class ProjectCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (fill)
-            Expanded(child: ProjectCover(url: project.coverUrl, fill: true))
+            Expanded(
+              child: ProjectCover(
+                url: project.coverUrl,
+                fill: true,
+                heroTag: projectCoverHeroTag(project.id),
+              ),
+            )
           else
             ProjectCover(
               url: project.coverUrl,
               aspectRatio: 2.4,
               maxHeight: 180,
+              heroTag: projectCoverHeroTag(project.id),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
@@ -327,6 +348,68 @@ class ProjectCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Loading placeholder shaped like a [ProjectCard].
+class ProjectCardSkeleton extends StatelessWidget {
+  const ProjectCardSkeleton({super.key, this.fill = false});
+
+  final bool fill;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final cover = LayoutBuilder(
+      builder: (context, constraints) => SkeletonBox(
+        height: fill
+            ? constraints.maxHeight
+            : (constraints.maxWidth / 2.4).clamp(0, 180),
+        radius: 0,
+      ),
+    );
+
+    return SkeletonPulse(
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: c.card,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: c.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (fill) Expanded(child: cover) else cover,
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 16, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      SkeletonBox(width: 150, height: 16),
+                      Spacer(),
+                      SkeletonBox(width: 64, height: 20, radius: 999),
+                    ],
+                  ),
+                  SizedBox(height: 10),
+                  SkeletonBox(width: 200, height: 12),
+                  SizedBox(height: 16),
+                  Row(
+                    children: [
+                      SkeletonBox(width: 70, height: 12),
+                      Spacer(),
+                      SkeletonBox(height: 26, circle: true),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

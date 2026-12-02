@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_colors.dart';
+import '../motion.dart';
 
 class SegmentOption<T> {
   const SegmentOption(this.value, this.label);
@@ -43,7 +44,10 @@ class AppSegmented<T> extends StatelessWidget {
                   cursor: SystemMouseCursors.click,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () => onChanged(option.value),
+                    onTap: () {
+                      if (option.value != value) Haptics.selection();
+                      onChanged(option.value);
+                    },
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 150),
                       height: 34,
@@ -114,7 +118,10 @@ class FilterChips<T> extends StatelessWidget {
               child: MouseRegion(
                 cursor: SystemMouseCursors.click,
                 child: GestureDetector(
-                  onTap: () => onChanged(option.value),
+                  onTap: () {
+                    if (option.value != value) Haptics.selection();
+                    onChanged(option.value);
+                  },
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 150),
                     height: 32,

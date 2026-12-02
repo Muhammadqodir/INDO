@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/breakpoints.dart';
+import '../../../core/ui/motion.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/ui/app_colors.dart';
 import '../../../core/ui/widgets/app_alert.dart';
@@ -146,22 +147,20 @@ class _ForemenSheetState extends ConsumerState<ForemenSheet> {
                 AsyncValue(value: final list?) => _ForemanList(
                   foremen: list.where(_matches).toList(),
                   selected: _selected,
-                  onToggle: (id) => setState(
-                    () => _selected.contains(id)
-                        ? _selected.remove(id)
-                        : _selected.add(id),
-                  ),
+                  onToggle: (id) {
+                    Haptics.selection();
+                    setState(
+                      () => _selected.contains(id)
+                          ? _selected.remove(id)
+                          : _selected.add(id),
+                    );
+                  },
                 ),
                 AsyncValue(:final error?) => Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: AppAlert(l10n.errorText(error)),
                 ),
-                _ => const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ),
+                _ => const LoadingBlock(padding: 24),
               },
             ),
             Padding(
@@ -276,9 +275,12 @@ class _Check extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.sm - 1),
           border: Border.all(color: checked ? c.primary : c.input),
         ),
-        child: checked
-            ? Icon(LucideIcons.check, size: 14, color: c.primaryForeground)
-            : null,
+        child: AnimatedScale(
+          scale: checked ? 1 : 0,
+          duration: Motion.fast,
+          curve: Motion.spring,
+          child: Icon(LucideIcons.check, size: 14, color: c.primaryForeground),
+        ),
       ),
     );
   }

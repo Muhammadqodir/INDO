@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/breakpoints.dart';
+import '../../../core/ui/motion.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/ui/app_colors.dart';
 import '../../../core/ui/widgets/app_alert.dart';
@@ -17,6 +18,7 @@ import '../../../core/ui/widgets/app_text_field.dart';
 import '../../../core/ui/widgets/empty_state.dart';
 import '../../../core/ui/widgets/feedback.dart';
 import '../../../core/ui/widgets/segmented.dart';
+import '../../../core/ui/widgets/skeleton.dart';
 import '../../auth/application/auth_controller.dart';
 import '../application/projects_controller.dart';
 import '../domain/project_file.dart';
@@ -88,7 +90,9 @@ class FileDetailPage extends ConsumerWidget {
         showToast(context, l10n.fileDeleted);
         context.go('/projects/$projectId');
       } on ApiException catch (e) {
-        if (context.mounted) showToast(context, l10n.errorText(e));
+        if (context.mounted) {
+          showToast(context, l10n.errorText(e), type: ToastType.error);
+        }
       }
     }
 
@@ -122,175 +126,187 @@ class FileDetailPage extends ConsumerWidget {
       ),
       body: SafeArea(
         top: false,
-        child: switch (file) {
-          AsyncValue(value: final f?) => AppPage(
-            onRefresh: () async {
-              ref.invalidate(projectFileProvider(_key));
-              await ref
-                  .read(projectFileProvider(_key).future)
-                  .catchError((_) => f);
-            },
-            maxWidth: twoColumns
-                ? AppPage.maxGridWidth
-                : AppPage.maxContentWidth,
-            slivers: [
-              if (twoColumns)
-                SliverCrossAxisGroup(
-                  slivers: [
-                    SliverCrossAxisExpanded(
-                      flex: 1,
-                      sliver: SliverMainAxisGroup(
-                        slivers: [
-                          if (f.latest case final latest?) ...[
-                            SliverToBoxAdapter(
-                              child: _Preview(version: latest),
-                            ),
-                            const SliverToBoxAdapter(
-                              child: SizedBox(height: 12),
-                            ),
-                            SliverToBoxAdapter(
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: AppButton(
-                                      label: l10n.open,
-                                      icon: LucideIcons.externalLink,
-                                      variant: AppButtonVariant.outline,
-                                      onPressed: () =>
-                                          openLink(context, latest.url),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: AppButton(
-                                      label: l10n.download,
-                                      icon: LucideIcons.download,
-                                      variant: AppButtonVariant.outline,
-                                      onPressed: () =>
-                                          openLink(context, latest.downloadUrl),
-                                    ),
-                                  ),
-                                ],
+        bottom: false,
+        child: AnimatedSwitcher(
+          duration: Motion.medium,
+          child: switch (file) {
+            AsyncValue(value: final f?) => AppPage(
+              key: const ValueKey('data'),
+              onRefresh: () async {
+                ref.invalidate(projectFileProvider(_key));
+                await ref
+                    .read(projectFileProvider(_key).future)
+                    .catchError((_) => f);
+              },
+              maxWidth: twoColumns
+                  ? AppPage.maxGridWidth
+                  : AppPage.maxContentWidth,
+              slivers: [
+                if (twoColumns)
+                  SliverCrossAxisGroup(
+                    slivers: [
+                      SliverCrossAxisExpanded(
+                        flex: 1,
+                        sliver: SliverMainAxisGroup(
+                          slivers: [
+                            if (f.latest case final latest?) ...[
+                              SliverToBoxAdapter(
+                                child: _Preview(version: latest),
                               ),
-                            ),
+                              const SliverToBoxAdapter(
+                                child: SizedBox(height: 12),
+                              ),
+                              SliverToBoxAdapter(
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: AppButton(
+                                        label: l10n.open,
+                                        icon: LucideIcons.externalLink,
+                                        variant: AppButtonVariant.outline,
+                                        onPressed: () =>
+                                            openLink(context, latest.url),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: AppButton(
+                                        label: l10n.download,
+                                        icon: LucideIcons.download,
+                                        variant: AppButtonVariant.outline,
+                                        onPressed: () => openLink(
+                                          context,
+                                          latest.downloadUrl,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ],
+                        ),
+                      ),
+                      SliverConstrainedCrossAxis(
+                        maxExtent: 412,
+                        sliver: SliverPadding(
+                          padding: const EdgeInsets.only(left: 32),
+                          sliver: SliverMainAxisGroup(
+                            slivers: [
+                              SliverToBoxAdapter(
+                                child: Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        l10n.versionHistory,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: context.text.titleMedium,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      l10n.versionsCount(f.versions.length),
+                                      style: context.text.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SliverToBoxAdapter(
+                                child: SizedBox(height: 10),
+                              ),
+                              SliverToBoxAdapter(
+                                child: FadeSlideIn(
+                                  child: _History(versions: f.versions),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                else ...[
+                  if (f.latest case final latest?) ...[
+                    SliverToBoxAdapter(child: _Preview(version: latest)),
+                    const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                    SliverToBoxAdapter(
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: AppButton(
+                              label: l10n.open,
+                              icon: LucideIcons.externalLink,
+                              variant: AppButtonVariant.outline,
+                              onPressed: () => openLink(context, latest.url),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: AppButton(
+                              label: l10n.download,
+                              icon: LucideIcons.download,
+                              variant: AppButtonVariant.outline,
+                              onPressed: () =>
+                                  openLink(context, latest.downloadUrl),
+                            ),
+                          ),
                         ],
                       ),
                     ),
-                    SliverConstrainedCrossAxis(
-                      maxExtent: 412,
-                      sliver: SliverPadding(
-                        padding: const EdgeInsets.only(left: 32),
-                        sliver: SliverMainAxisGroup(
-                          slivers: [
-                            SliverToBoxAdapter(
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      l10n.versionHistory,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: context.text.titleMedium,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    l10n.versionsCount(f.versions.length),
-                                    style: context.text.bodySmall,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SliverToBoxAdapter(
-                              child: SizedBox(height: 10),
-                            ),
-                            SliverToBoxAdapter(
-                              child: _History(versions: f.versions),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
                   ],
-                )
-              else ...[
-                if (f.latest case final latest?) ...[
-                  SliverToBoxAdapter(child: _Preview(version: latest)),
-                  const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
                   SliverToBoxAdapter(
                     child: Row(
                       children: [
-                        Expanded(
-                          child: AppButton(
-                            label: l10n.open,
-                            icon: LucideIcons.externalLink,
-                            variant: AppButtonVariant.outline,
-                            onPressed: () => openLink(context, latest.url),
+                        Flexible(
+                          child: Text(
+                            l10n.versionHistory,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.text.titleMedium,
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Expanded(
-                          child: AppButton(
-                            label: l10n.download,
-                            icon: LucideIcons.download,
-                            variant: AppButtonVariant.outline,
-                            onPressed: () =>
-                                openLink(context, latest.downloadUrl),
-                          ),
+                        Text(
+                          l10n.versionsCount(f.versions.length),
+                          style: context.text.bodySmall,
                         ),
                       ],
                     ),
                   ),
-                ],
-                const SliverToBoxAdapter(child: SizedBox(height: 24)),
-                SliverToBoxAdapter(
-                  child: Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          l10n.versionHistory,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.titleMedium,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        l10n.versionsCount(f.versions.length),
-                        style: context.text.bodySmall,
-                      ),
-                    ],
+                  const SliverToBoxAdapter(child: SizedBox(height: 10)),
+                  SliverToBoxAdapter(
+                    child: FadeSlideIn(child: _History(versions: f.versions)),
                   ),
-                ),
-                const SliverToBoxAdapter(child: SizedBox(height: 10)),
-                SliverToBoxAdapter(child: _History(versions: f.versions)),
+                ],
               ],
-            ],
-            bottomAction: isAdmin && !wide
-                ? AppButton(
-                    label: l10n.uploadNewVersion,
-                    icon: LucideIcons.upload,
-                    size: AppButtonSize.lg,
-                    expand: true,
-                    onPressed: () => uploadVersion(f),
-                  )
-                : null,
-          ),
-          AsyncValue(:final error?) => Padding(
-            padding: const EdgeInsets.all(16),
-            child: EmptyState(
-              icon: LucideIcons.circleAlert,
-              title: l10n.errorText(error),
-              action: AppButton(
-                label: l10n.retry,
-                variant: AppButtonVariant.outline,
-                onPressed: () => ref.invalidate(projectFileProvider(_key)),
+              bottomAction: isAdmin && !wide
+                  ? AppButton(
+                      label: l10n.uploadNewVersion,
+                      icon: LucideIcons.upload,
+                      size: AppButtonSize.lg,
+                      expand: true,
+                      onPressed: () => uploadVersion(f),
+                    )
+                  : null,
+            ),
+            AsyncValue(:final error?) => Padding(
+              key: const ValueKey('error'),
+              padding: const EdgeInsets.all(16),
+              child: EmptyState(
+                icon: LucideIcons.circleAlert,
+                title: l10n.errorText(error),
+                action: AppButton(
+                  label: l10n.retry,
+                  variant: AppButtonVariant.outline,
+                  onPressed: () => ref.invalidate(projectFileProvider(_key)),
+                ),
               ),
             ),
-          ),
-          _ => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-        },
+            _ => const _FileSkeleton(key: ValueKey('loading')),
+          },
+        ),
       ),
     );
   }
@@ -304,7 +320,9 @@ Future<void> openLink(BuildContext context, String url) async {
     mode: LaunchMode.externalApplication,
     webOnlyWindowName: '_blank',
   ).catchError((_) => false);
-  if (!ok && context.mounted) showToast(context, message);
+  if (!ok && context.mounted) {
+    showToast(context, message, type: ToastType.error);
+  }
 }
 
 void _showImage(BuildContext context, FileVersion version) {
@@ -356,6 +374,14 @@ class _Preview extends StatelessWidget {
               fit: BoxFit.contain,
               errorBuilder: (_, _, _) =>
                   Icon(LucideIcons.imageOff, color: c.mutedForeground),
+              frameBuilder: (_, child, frame, sync) => sync
+                  ? child
+                  : AnimatedOpacity(
+                      opacity: frame == null ? 0 : 1,
+                      duration: Motion.medium,
+                      curve: Motion.curve,
+                      child: child,
+                    ),
             ),
           ),
         ),
@@ -591,6 +617,41 @@ class _EditFileSheetState extends ConsumerState<_EditFileSheet> {
               expand: true,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Loading placeholder shaped like the file page.
+class _FileSkeleton extends StatelessWidget {
+  const _FileSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppPage.maxContentWidth),
+        child: const Padding(
+          padding: EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SkeletonPulse(
+                child: AspectRatio(
+                  aspectRatio: 4 / 3,
+                  child: SkeletonBox(radius: AppRadius.lg, onBackground: true),
+                ),
+              ),
+              SizedBox(height: 24),
+              SkeletonPulse(
+                child: SkeletonBox(width: 140, height: 16, onBackground: true),
+              ),
+              SizedBox(height: 12),
+              SkeletonList(rows: 2, leadingSize: 36, circleLeading: true),
+            ],
+          ),
         ),
       ),
     );

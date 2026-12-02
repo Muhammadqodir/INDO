@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/breakpoints.dart';
+import '../../../core/ui/motion.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/ui/app_colors.dart';
 import '../../../core/ui/widgets/app_alert.dart';
@@ -212,23 +213,40 @@ class _UploadSheetState extends ConsumerState<UploadSheet> {
                 maxLength: 500,
               ),
               const SizedBox(height: 16),
-              if (_progress case final progress?) ...[
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 6,
-                    backgroundColor: c.muted,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  l10n.uploading((progress * 100).round()),
-                  style: context.text.bodySmall,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 12),
-              ],
+              AnimatedSize(
+                duration: Motion.medium,
+                curve: Motion.curve,
+                alignment: Alignment.topCenter,
+                child: _progress == null
+                    ? const SizedBox(width: double.infinity)
+                    // Progress arrives in chunks; tween between them so the
+                    // bar glides instead of jumping.
+                    : TweenAnimationBuilder<double>(
+                        tween: Tween(end: _progress),
+                        duration: Motion.medium,
+                        curve: Curves.easeOut,
+                        builder: (context, progress, _) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: LinearProgressIndicator(
+                                value: progress,
+                                minHeight: 6,
+                                backgroundColor: c.muted,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              l10n.uploading((progress * 100).round()),
+                              style: context.text.bodySmall,
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                        ),
+                      ),
+              ),
               AppButton(
                 label: l10n.upload,
                 icon: LucideIcons.upload,
