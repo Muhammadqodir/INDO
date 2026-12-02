@@ -10,20 +10,17 @@ import '../../../core/ui/app_colors.dart';
 import '../../../core/ui/breakpoints.dart';
 import '../../../core/ui/motion.dart';
 import '../../../core/ui/widgets/app_avatar.dart';
-import '../../../core/ui/widgets/app_badge.dart';
 import '../../../core/ui/widgets/app_button.dart';
 import '../../../core/ui/widgets/app_card.dart';
 import '../../../core/ui/widgets/app_page.dart';
 import '../../../core/ui/widgets/app_text_field.dart';
 import '../../../core/ui/widgets/empty_state.dart';
 import '../../../core/ui/widgets/feedback.dart';
-import '../../../core/ui/widgets/segmented.dart';
 import '../../../core/ui/widgets/skeleton.dart';
 import '../../auth/application/auth_controller.dart';
 import '../application/projects_controller.dart';
 import '../domain/project.dart';
 import 'project_form_sheet.dart';
-import 'project_labels.dart';
 import 'project_widgets.dart';
 
 /// Projects (obyektlar). Admins see and create all; foremen see their own.
@@ -90,31 +87,31 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
       authControllerProvider.select((s) => s.value?.isAdmin ?? false),
     );
     final total = projects.value?.total;
-    final showFilters = isAdmin || (total ?? 0) > 3 || !filter.isEmpty;
+    final counts = projects.value?.stageCounts;
+    // Everything this user can see (across stages), for the overview.
+    final all = counts?.values.fold(0, (a, b) => a + b);
+    final showOverview = isAdmin || (all ?? 0) > 1 || filter.status != null;
+    final showSearch = (all ?? 0) > 5 || filter.search.isNotEmpty;
     final wide = context.isWide;
     const loadingMore = LoadingBlock(padding: 16);
     if (!projects.hasValue) _appeared.clear();
     const gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
-      maxCrossAxisExtent: 400,
-      mainAxisExtent: 296,
-      mainAxisSpacing: 16,
-      crossAxisSpacing: 16,
+      maxCrossAxisExtent: 420,
+      mainAxisExtent: 318,
+      mainAxisSpacing: 20,
+      crossAxisSpacing: 20,
     );
 
-    // Search + status chips: stacked on phones, one row on wide screens.
     final search = AppTextField(
       hint: l10n.projectSearchHint,
       prefixIcon: LucideIcons.search,
       onChanged: _onSearch,
       textInputAction: TextInputAction.search,
     );
-    final chips = FilterChips<ProjectStatus?>(
-      value: filter.status,
-      onChanged: ref.read(projectsFilterProvider.notifier).setStatus,
-      options: [
-        SegmentOption(null, l10n.filterAll),
-        for (final s in ProjectStatus.values) SegmentOption(s, s.label(l10n)),
-      ],
+    final overview = StageOverview(
+      counts: counts,
+      selected: filter.status,
+      onSelect: ref.read(projectsFilterProvider.notifier).setStatus,
     );
 
     return AppPage(
@@ -131,23 +128,36 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
             )
           : null,
       slivers: [
-        if (showFilters) ...[
-          if (wide)
-            SliverToBoxAdapter(
-              child: Row(
-                children: [
-                  SizedBox(width: 320, child: search),
-                  const SizedBox(width: 16),
-                  Expanded(child: chips),
-                ],
-              ),
-            )
-          else ...[
+        if (wide && (showOverview || showSearch)) ...[
+          SliverToBoxAdapter(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (showOverview)
+                  Expanded(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 560),
+                      child: overview,
+                    ),
+                  ),
+                if (showOverview && showSearch) const SizedBox(width: 24),
+                if (showSearch) SizedBox(width: 300, child: search),
+                if (!showOverview) const Spacer(),
+              ],
+            ),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 28)),
+        ] else ...[
+          if (showOverview) ...[
+            SliverToBoxAdapter(child: overview),
+            const SliverToBoxAdapter(child: SizedBox(height: 12)),
+          ],
+          if (showSearch) ...[
             SliverToBoxAdapter(child: search),
             const SliverToBoxAdapter(child: SizedBox(height: 12)),
-            SliverToBoxAdapter(child: chips),
           ],
-          SliverToBoxAdapter(child: SizedBox(height: wide ? 20 : 16)),
+          if (showOverview || showSearch)
+            const SliverToBoxAdapter(child: SizedBox(height: 8)),
         ],
         switch (projects) {
           AsyncValue(value: final page?, isLoading: false)
@@ -190,7 +200,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
           ),
           AsyncValue(value: final page?) => SliverList.separated(
             itemCount: page.items.length + (page.loadingMore ? 1 : 0),
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
+            separatorBuilder: (_, _) => const SizedBox(height: 20),
             itemBuilder: (context, i) => i == page.items.length
                 ? loadingMore
                 : _entrance(
@@ -221,7 +231,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
           ),
           _ => SliverList.separated(
             itemCount: 3,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
+            separatorBuilder: (_, _) => const SizedBox(height: 20),
             itemBuilder: (_, _) => const ProjectCardSkeleton(),
           ),
         },
@@ -239,6 +249,9 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
   }
 }
 
+/// A project: cover (or blueprint grid) with its stage, then name, address,
+/// files and foremen. Projects still on paper (design, approval) get a
+/// dashed outline; once construction starts the outline turns solid.
 class ProjectCard extends StatelessWidget {
   const ProjectCard({
     super.key,
@@ -258,76 +271,65 @@ class ProjectCard extends StatelessWidget {
     final c = context.colors;
     final l10n = context.l10n;
 
+    final cover = Stack(
+      children: [
+        if (fill)
+          Positioned.fill(
+            child: ProjectCover(
+              url: project.coverUrl,
+              fill: true,
+              heroTag: projectCoverHeroTag(project.id),
+            ),
+          )
+        else
+          ProjectCover(
+            url: project.coverUrl,
+            aspectRatio: 1.9,
+            maxHeight: 210,
+            heroTag: projectCoverHeroTag(project.id),
+          ),
+        Positioned(
+          left: 10,
+          top: 10,
+          child: StageChip(status: project.status, onPhoto: true),
+        ),
+      ],
+    );
+
     return AppCard(
       padding: EdgeInsets.zero,
+      dashed: project.status.onPaper,
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (fill)
-            Expanded(
-              child: ProjectCover(
-                url: project.coverUrl,
-                fill: true,
-                heroTag: projectCoverHeroTag(project.id),
-              ),
-            )
-          else
-            ProjectCover(
-              url: project.coverUrl,
-              aspectRatio: 2.4,
-              maxHeight: 180,
-              heroTag: projectCoverHeroTag(project.id),
-            ),
+          if (fill) Expanded(child: cover) else cover,
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        project.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.text.titleMedium,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    AppBadge(
-                      project.status.label(l10n),
-                      variant: project.status.badge,
-                    ),
-                  ],
+                Text(
+                  project.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.headlineSmall,
                 ),
                 if (project.address case final address?
                     when address.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Icon(
-                        LucideIcons.mapPin,
-                        size: 14,
-                        color: c.mutedForeground,
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          address,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.bodySmall,
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 2),
+                  Text(
+                    address,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.bodySmall,
                   ),
                 ],
                 const SizedBox(height: 12),
                 Row(
                   children: [
                     Icon(LucideIcons.files, size: 15, color: c.mutedForeground),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 5),
                     Text(
                       l10n.filesCount(project.filesCount),
                       style: context.text.bodySmall,
@@ -366,7 +368,7 @@ class ProjectCardSkeleton extends StatelessWidget {
       builder: (context, constraints) => SkeletonBox(
         height: fill
             ? constraints.maxHeight
-            : (constraints.maxWidth / 2.4).clamp(0, 180),
+            : (constraints.maxWidth / 1.9).clamp(0, 210),
         radius: 0,
       ),
     );

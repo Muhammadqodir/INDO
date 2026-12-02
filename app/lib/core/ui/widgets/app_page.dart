@@ -20,6 +20,7 @@ class AppPage extends StatefulWidget {
   const AppPage({
     super.key,
     required this.slivers,
+    this.leading = const [],
     this.title,
     this.subtitle,
     this.headerTrailing,
@@ -30,6 +31,9 @@ class AppPage extends StatefulWidget {
   });
 
   final List<Widget> slivers;
+
+  /// Edge-to-edge slivers above the centred column (e.g. a cover photo).
+  final List<Widget> leading;
   final String? title;
   final String? subtitle;
 
@@ -106,10 +110,15 @@ class _AppPageState extends State<AppPage> {
             SliverToBoxAdapter(child: SizedBox(height: mq.top)),
           if (cupertinoRefresh)
             CupertinoSliverRefreshControl(onRefresh: widget.onRefresh),
+          ...widget.leading,
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
               side,
-              title != null ? 2 : (wide ? 28 : 8),
+              title != null
+                  ? 2
+                  : widget.leading.isNotEmpty
+                  ? 20
+                  : (wide ? 28 : 8),
               side,
               32 + bottomInset,
             ),

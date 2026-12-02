@@ -11,7 +11,7 @@ import '../../../core/ui/app_colors.dart';
 import '../../../core/ui/widgets/app_avatar.dart';
 import '../../../core/ui/widgets/app_badge.dart';
 import '../../../core/ui/widgets/app_button.dart';
-import '../../../core/ui/widgets/app_card.dart';
+import '../../../core/ui/widgets/list_section.dart';
 import '../../../core/ui/widgets/app_page.dart';
 import '../../../core/ui/widgets/app_text_field.dart';
 import '../../../core/ui/widgets/empty_state.dart';
@@ -163,20 +163,16 @@ class _UserList extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (final (i, user) in users.indexed) ...[
-                if (i > 0) const Divider(indent: 68),
-                _UserTile(
-                  user: user,
-                  isMe: user.id == currentUserId,
-                  onTap: () => onTap(user),
-                ),
-              ],
-            ],
-          ),
+        ListSection(
+          dividerIndent: 54,
+          children: [
+            for (final user in users)
+              _UserTile(
+                user: user,
+                isMe: user.id == currentUserId,
+                onTap: () => onTap(user),
+              ),
+          ],
         ),
         if (loadingMore) const LoadingBlock(padding: 16),
       ],
@@ -201,18 +197,17 @@ class _UserTile extends StatelessWidget {
     final l10n = context.l10n;
     final subtitle = [user.login, ?user.phone].join(' · ');
 
-    return InkWell(
+    return PressableRow(
       onTap: onTap,
-      highlightColor: c.muted,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
             Opacity(
               opacity: user.isActive ? 1 : 0.5,
-              child: AppAvatar(name: user.name),
+              child: AppAvatar(name: user.name, size: 40),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -258,11 +253,11 @@ class _UserTile extends StatelessWidget {
               AppBadge(
                 user.role.label(l10n),
                 variant: user.role == UserRole.admin
-                    ? AppBadgeVariant.primary
+                    ? AppBadgeVariant.outline
                     : AppBadgeVariant.neutral,
               ),
-            const SizedBox(width: 4),
-            Icon(LucideIcons.chevronRight, size: 18, color: c.mutedForeground),
+            const SizedBox(width: 6),
+            Icon(LucideIcons.chevronRight, size: 18, color: c.input),
           ],
         ),
       ),

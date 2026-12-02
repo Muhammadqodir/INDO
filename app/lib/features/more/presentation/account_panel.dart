@@ -6,8 +6,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/app_colors.dart';
 import '../../../core/ui/widgets/app_avatar.dart';
 import '../../../core/ui/widgets/app_badge.dart';
-import '../../../core/ui/widgets/app_button.dart';
-import '../../../core/ui/widgets/app_card.dart';
+import '../../../core/ui/widgets/list_section.dart';
 import '../../../core/ui/widgets/feedback.dart';
 import '../../../core/ui/widgets/language_switcher.dart';
 import '../../auth/application/auth_controller.dart';
@@ -23,67 +22,72 @@ class AccountPanel extends ConsumerWidget {
     final l10n = context.l10n;
     if (user == null) return const SizedBox.shrink();
 
+    final c = context.colors;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        AppCard(
-          child: Row(
-            children: [
-              AppAvatar(name: user.name, size: 48),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(user.name, style: context.text.titleMedium),
-                    const SizedBox(height: 2),
-                    Text('@${user.login}', style: context.text.bodySmall),
-                  ],
-                ),
+        Row(
+          children: [
+            AppAvatar(name: user.name, size: 56),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(user.name, style: context.text.headlineSmall),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '@${user.login}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.bodyMedium?.copyWith(
+                            color: c.mutedForeground,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      AppBadge(
+                        user.role.label(l10n),
+                        variant: AppBadgeVariant.primary,
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              AppBadge(user.role.label(l10n), variant: AppBadgeVariant.primary),
-            ],
-          ),
+            ),
+          ],
         ),
-        const SizedBox(height: 24),
-        _SectionLabel(l10n.language),
-        const SizedBox(height: 8),
+        const SizedBox(height: 36),
+        SectionHeading(title: l10n.language),
+        const SizedBox(height: 4),
         const LanguageSwitcher(),
-        const SizedBox(height: 24),
-        AppButton(
-          label: l10n.signOut,
-          icon: LucideIcons.logOut,
-          variant: AppButtonVariant.outline,
-          expand: true,
-          onPressed: () async {
+        const SizedBox(height: 36),
+        Divider(height: 1, thickness: 0.5, color: c.border),
+        ListRow(
+          leading: Icon(LucideIcons.logOut, size: 20, color: c.destructive),
+          title: l10n.signOut,
+          titleColor: c.destructive,
+          chevron: false,
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          onTap: () async {
             final ok = await showConfirmDialog(
               context,
               title: l10n.signOutTitle,
               body: l10n.signOutBody,
               confirmLabel: l10n.signOut,
               cancelLabel: l10n.cancel,
+              destructive: true,
             );
             if (ok) await ref.read(authControllerProvider.notifier).logout();
           },
         ),
+        Divider(height: 1, thickness: 0.5, color: c.border),
       ],
-    );
-  }
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: context.text.labelLarge?.copyWith(
-        color: context.colors.mutedForeground,
-      ),
     );
   }
 }

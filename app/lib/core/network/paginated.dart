@@ -5,6 +5,7 @@ class Paginated<T> {
     required this.currentPage,
     required this.lastPage,
     required this.total,
+    this.meta = const {},
   });
 
   factory Paginated.fromJson(
@@ -19,6 +20,7 @@ class Paginated<T> {
       currentPage: meta['current_page'] as int,
       lastPage: meta['last_page'] as int,
       total: meta['total'] as int,
+      meta: meta,
     );
   }
 
@@ -26,6 +28,9 @@ class Paginated<T> {
   final int currentPage;
   final int lastPage;
   final int total;
+
+  /// The whole `meta` object, for endpoint-specific extras.
+  final Map<String, dynamic> meta;
 
   bool get hasMore => currentPage < lastPage;
 }

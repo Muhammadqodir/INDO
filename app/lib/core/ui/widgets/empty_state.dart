@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../app_colors.dart';
-import 'app_card.dart';
+import 'drafting.dart';
 
-/// Card with an icon tile, title and explanation — used for empty lists.
+/// Empty or failed content: a dashed outline — a space drawn but not yet
+/// filled — with an icon, what happened and what to do next.
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -22,37 +23,34 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
 
-    return AppCard(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
-      child: Column(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: c.primarySoft,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-            ),
-            child: Icon(icon, color: c.primary, size: 24),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            title,
-            style: context.text.titleMedium,
-            textAlign: TextAlign.center,
-          ),
-          if (body != null) ...[
-            const SizedBox(height: 6),
+    return DashedOutline(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
+        child: Column(
+          children: [
+            Icon(icon, color: c.foreground, size: 28),
+            const SizedBox(height: 14),
             Text(
-              body!,
-              style: context.text.bodyMedium?.copyWith(
-                color: c.mutedForeground,
-              ),
+              title,
+              style: context.text.headlineSmall,
               textAlign: TextAlign.center,
             ),
+            if (body != null) ...[
+              const SizedBox(height: 6),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 360),
+                child: Text(
+                  body!,
+                  style: context.text.bodyMedium?.copyWith(
+                    color: c.mutedForeground,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
+            if (action != null) ...[const SizedBox(height: 18), action!],
           ],
-          if (action != null) ...[const SizedBox(height: 16), action!],
-        ],
+        ),
       ),
     );
   }

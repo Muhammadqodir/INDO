@@ -45,7 +45,20 @@ class ProjectController extends Controller
 
         Project::loadCovers($projects->getCollection());
 
-        return ProjectResource::collection($projects);
+        // How many of the visible (and searched) projects sit at each stage,
+        // regardless of the status filter — the app's stage overview.
+        $counts = Project::query()
+            ->visibleTo($request->user())
+            ->search($filters['search'] ?? null)
+            ->toBase()
+            ->selectRaw('status, count(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        return ProjectResource::collection($projects)->additional(['meta' => [
+            'stage_counts' => collect(ProjectStatus::values())
+                ->mapWithKeys(fn (string $status) => [$status => (int) ($counts[$status] ?? 0)]),
+        ]]);
     }
 
     public function store(StoreProjectRequest $request): JsonResponse

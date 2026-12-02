@@ -67,7 +67,11 @@ class AppShell extends ConsumerWidget {
               extended: size == WindowSize.expanded,
               accountBranch: _moreBranch,
             ),
-            const VerticalDivider(width: 1),
+            VerticalDivider(
+              width: 1,
+              thickness: 0.5,
+              color: context.colors.border,
+            ),
             Expanded(child: SafeArea(left: false, child: shell)),
           ],
         ),
@@ -184,7 +188,7 @@ class _SideNavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final fg = selected ? c.primary : c.mutedForeground;
+    final fg = selected ? c.foreground : c.mutedForeground;
     final style = context.text.labelLarge?.copyWith(
       color: selected ? c.foreground : c.mutedForeground,
       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
@@ -375,7 +379,7 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final color = selected ? c.primary : c.mutedForeground;
+    final color = selected ? c.foreground : c.mutedForeground;
 
     return Semantics(
       button: true,
@@ -387,18 +391,7 @@ class _NavItem extends StatelessWidget {
         highlightColor: Colors.transparent,
         child: Column(
           children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: selected ? 24 : 0,
-              height: 2,
-              decoration: BoxDecoration(
-                color: c.primary,
-                borderRadius: const BorderRadius.vertical(
-                  bottom: Radius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 9),
             AnimatedScale(
               scale: selected ? 1.08 : 1,
               duration: Motion.medium,

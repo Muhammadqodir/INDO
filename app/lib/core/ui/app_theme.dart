@@ -60,37 +60,46 @@ abstract final class AppTheme {
           : GoogleFonts.inter(textStyle: style);
     }
 
+    // Display: Barlow Semi Condensed — DIN-like lettering of drawing title
+    // blocks and site signage. Used only for names and titles; everything
+    // else stays in the body face.
+    TextStyle display(double size, {double height = 1.08}) =>
+        GoogleFonts.barlowSemiCondensed(
+          fontSize: size,
+          fontWeight: FontWeight.w600,
+          height: height,
+          letterSpacing: 0,
+          color: c.foreground,
+        );
+
     final text =
         (apple ? base.textTheme : GoogleFonts.interTextTheme(base.textTheme))
             .apply(bodyColor: c.foreground, displayColor: c.foreground)
             .copyWith(
-              headlineMedium: font(
-                fontSize: 28,
-                height: 1.15,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.6,
-                color: c.foreground,
-              ),
-              titleLarge: font(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.2,
-                color: c.foreground,
-              ),
+              displaySmall: display(36, height: 1.02),
+              headlineMedium: display(30, height: 1.04),
+              headlineSmall: display(22),
+              titleLarge: display(24),
               titleMedium: font(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
+                letterSpacing: apple ? null : -0.1,
                 color: c.foreground,
               ),
-              bodyLarge: font(fontSize: 15, height: 1.45, color: c.foreground),
+              bodyLarge: font(fontSize: 16, height: 1.4, color: c.foreground),
               bodyMedium: font(fontSize: 14, height: 1.45, color: c.foreground),
               bodySmall: font(
                 fontSize: 13,
-                height: 1.4,
+                height: 1.35,
                 color: c.mutedForeground,
               ),
-              labelLarge: font(fontSize: 14, fontWeight: FontWeight.w500),
+              labelLarge: font(fontSize: 14, fontWeight: FontWeight.w600),
               labelMedium: font(fontSize: 12, fontWeight: FontWeight.w500),
+              labelSmall: font(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: c.mutedForeground,
+              ),
             );
 
     OutlineInputBorder border(Color color, [double width = 1]) =>
@@ -104,18 +113,18 @@ abstract final class AppTheme {
       dividerTheme: DividerThemeData(color: c.border, thickness: 1, space: 1),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: c.card,
+        fillColor: c.muted,
         hoverColor: Colors.transparent,
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
-          vertical: 13,
+          vertical: 14,
         ),
         hintStyle: text.bodyMedium?.copyWith(color: c.mutedForeground),
         errorStyle: text.bodySmall?.copyWith(color: c.destructive),
-        border: border(c.input),
-        enabledBorder: border(c.input),
-        focusedBorder: border(c.primary, 1.5),
+        border: border(Colors.transparent),
+        enabledBorder: border(Colors.transparent),
+        focusedBorder: border(c.foreground, 1.5),
         errorBorder: border(c.destructive),
         focusedErrorBorder: border(c.destructive, 1.5),
         disabledBorder: border(c.border),
@@ -137,6 +146,7 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
         dragHandleColor: c.input,
+        dragHandleSize: const Size(36, 5),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(AppRadius.xl),
@@ -147,9 +157,25 @@ abstract final class AppTheme {
         backgroundColor: c.card,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: BorderSide(color: c.border),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
         ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: c.card,
+        surfaceTintColor: Colors.transparent,
+        elevation: 8,
+        shadowColor: const Color(0x33000000),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+        ),
+        textStyle: text.bodyLarge,
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: c.foreground,
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+        ),
+        textStyle: text.labelMedium?.copyWith(color: c.card),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,

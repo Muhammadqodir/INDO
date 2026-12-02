@@ -8,10 +8,11 @@ import '../../../core/ui/app_colors.dart';
 import '../../../core/ui/motion.dart';
 import '../../../core/ui/widgets/app_alert.dart';
 import '../../../core/ui/widgets/app_button.dart';
-import '../../../core/ui/widgets/app_card.dart';
 import '../../../core/ui/widgets/app_logo.dart';
 import '../../../core/ui/widgets/app_text_field.dart';
 import '../../../core/ui/widgets/language_switcher.dart';
+import '../../projects/domain/project.dart';
+import '../../projects/presentation/project_widgets.dart';
 import '../application/auth_controller.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
@@ -79,14 +80,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               constraints: const BoxConstraints(maxWidth: 400),
               child: Column(
                 children: [
-                  const FadeSlideIn(child: AppLogo(height: 26)),
-                  const SizedBox(height: 32),
+                  const _BlueprintToBuilt(),
+                  const SizedBox(height: 28),
+                  const FadeSlideIn(child: AppLogo(height: 30)),
+                  const SizedBox(height: 48),
                   FadeSlideIn(
                     delay: const Duration(milliseconds: 80),
                     child: Shake(
                       trigger: _shakes,
-                      child: AppCard(
-                        padding: const EdgeInsets.all(24),
+                      child: Padding(
+                        padding: EdgeInsets.zero,
                         child: Form(
                           key: _formKey,
                           child: AutofillGroup(
@@ -95,14 +98,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               children: [
                                 Text(
                                   l10n.loginTitle,
-                                  style: context.text.titleLarge,
+                                  style: context.text.headlineMedium,
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
                                   l10n.loginSubtitle,
-                                  style: context.text.bodySmall,
+                                  style: context.text.bodyMedium?.copyWith(
+                                    color: context.colors.mutedForeground,
+                                  ),
                                 ),
-                                const SizedBox(height: 24),
+                                const SizedBox(height: 28),
                                 AnimatedSize(
                                   duration: Motion.medium,
                                   curve: Motion.curve,
@@ -138,7 +143,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                   autofillHints: const [AutofillHints.password],
                                   onSubmitted: (_) => _submit(),
                                 ),
-                                const SizedBox(height: 24),
+                                const SizedBox(height: 28),
                                 AppButton(
                                   label: l10n.signIn,
                                   onPressed: _submit,
@@ -153,7 +158,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 40),
                   const FadeSlideIn(
                     delay: Duration(milliseconds: 160),
                     child: LanguageSwitcher(),
@@ -162,6 +167,45 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The five stage marks filling one after another — the product in one
+/// gesture: from blueprint to built. Plays once when the screen opens.
+class _BlueprintToBuilt extends StatelessWidget {
+  const _BlueprintToBuilt();
+
+  @override
+  Widget build(BuildContext context) {
+    const stages = ProjectStatus.values;
+    return ExcludeSemantics(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: stages.length.toDouble()),
+        duration: Motion.reduced(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 1500),
+        curve: Curves.easeInOutCubic,
+        builder: (context, t, _) => Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (final stage in stages) ...[
+              if (stage.index > 0) const SizedBox(width: 10),
+              Opacity(
+                opacity: (0.25 + (t - stage.index).clamp(0.0, 1.0)).clamp(
+                  0.0,
+                  1.0,
+                ),
+                child: StageMark(
+                  status: stage,
+                  size: 20,
+                  progress: (t - stage.index).clamp(0.0, 1.0),
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );

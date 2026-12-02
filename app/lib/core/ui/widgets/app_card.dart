@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_colors.dart';
 import '../motion.dart';
+import 'drafting.dart';
 
 /// shadcn Card: white surface, 1px border. When tappable it shrinks a touch
 /// while pressed (scroll-safe: the press registers only once a drag is ruled
@@ -12,9 +13,13 @@ class AppCard extends StatefulWidget {
     required this.child,
     this.padding = const EdgeInsets.all(16),
     this.onTap,
+    this.dashed = false,
   });
 
   final Widget child;
+
+  /// Dashed outline: something drawn but not built yet.
+  final bool dashed;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
 
@@ -56,7 +61,9 @@ class _AppCardState extends State<AppCard> {
           color: c.card,
           shape: RoundedRectangleBorder(
             borderRadius: radius,
-            side: BorderSide(color: lifted ? c.input : c.border),
+            side: widget.dashed
+                ? BorderSide.none
+                : BorderSide(color: lifted ? c.input : c.border),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -67,7 +74,15 @@ class _AppCardState extends State<AppCard> {
             onHover: tappable ? (v) => setState(() => _hovered = v) : null,
             highlightColor: c.muted.withValues(alpha: 0.5),
             hoverColor: Colors.transparent,
-            child: Padding(padding: widget.padding, child: widget.child),
+            child: widget.dashed
+                ? DashedOutline(
+                    color: lifted ? c.mutedForeground : c.input,
+                    child: Padding(
+                      padding: widget.padding,
+                      child: widget.child,
+                    ),
+                  )
+                : Padding(padding: widget.padding, child: widget.child),
           ),
         ),
       ),

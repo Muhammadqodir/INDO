@@ -24,10 +24,15 @@ class PageHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: context.text.headlineMedium),
+              Text(title, style: context.text.displaySmall),
               if (subtitle != null) ...[
-                const SizedBox(height: 4),
-                Text(subtitle!, style: context.text.bodySmall),
+                const SizedBox(height: 6),
+                Text(
+                  subtitle!,
+                  style: context.text.bodyMedium?.copyWith(
+                    color: context.colors.mutedForeground,
+                  ),
+                ),
               ],
             ],
           ),

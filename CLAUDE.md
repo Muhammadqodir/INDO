@@ -40,6 +40,7 @@ with **login + password** (no email).
   `projects/{p}/files` (apiResource, scoped), `POST projects/{p}/files/{f}/versions`,
   `GET downloads/{version}` (signed, expiring link — no bearer token; used by `<img>`/browser).
 - Project = stage (`design → approval → construction → finishing → ready`), address, foremen.
+  `GET projects` adds `meta.stage_counts` (per stage, honours search, ignores the status filter).
   ProjectFile = category (`render`, `structure`, `schema`, `other`) + numbered versions; each upload
   is a new `ProjectFileVersion`, nothing is overwritten. Access rules live in `ProjectPolicy`.
 - Files are stored on the `local` disk under `storage/app/private/projects/{project}/{file}/`.
@@ -58,8 +59,15 @@ with **login + password** (no email).
 - Feature-first: `lib/features/<feature>/{data,domain,application,presentation}`; shared code in `lib/core`.
   Tabs: Projects, People (admin only), More. Project and file detail pages are nested routes
   (`/projects/:id`, `/projects/:id/files/:fileId`) inside the shell with their own app bar; admin mutations go through `projectActionsProvider`.
-- shadcn-style UI kit in `lib/core/ui` — tokens in `app_colors.dart`, widgets in `ui/widgets`.
-  Build screens from these widgets; don't hardcode colors.
+- Design language "from blueprint to built" (UI kit in `lib/core/ui`, tokens in `app_colors.dart`):
+  white sheet, ink black (the logo), concrete greys, `blueprint` grid line, and one hi-vis `signal`
+  colour used only for the current stage / current version. Display face Barlow Semi Condensed
+  (`displaySmall`, `headline*`, `titleLarge`) for names and titles; body is SF Pro / Inter.
+  Stage = `StageMark` (ring filling clockwise like the logo's O: dashed → ¼ → ½ → ¾ → solid),
+  `StagePipeline`, `StageOverview` (counts + filter), `StageChip` in `project_widgets.dart`.
+  Projects still on paper get dashed outlines (`DashedOutline`, `AppCard(dashed:)`); missing renders
+  show `BlueprintGrid` (`widgets/drafting.dart`). Lists are hairline `ListSection`/`ListRow`
+  (`widgets/list_section.dart`), not boxed cards. Build screens from these; don't hardcode colors.
 - Native feel (`lib/core/ui/motion.dart`): use `Motion` durations/curves, `Haptics` only for meaningful
   moments (selection changes, results — never every tap), `FadeSlideIn` for content appearing,
   `AppSpinner`/`LoadingBlock` (iOS spinner on Apple) and `SkeletonPulse`/`SkeletonBox` placeholders

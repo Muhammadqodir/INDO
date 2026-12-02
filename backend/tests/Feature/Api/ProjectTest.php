@@ -72,6 +72,25 @@ class ProjectTest extends TestCase
             ->assertJsonPath('data.0.name', 'Mine');
     }
 
+    public function test_list_reports_stage_counts_ignoring_status_filter(): void
+    {
+        Project::factory()->count(2)->create(['status' => 'construction']);
+        Project::factory()->create(['status' => 'ready']);
+
+        Sanctum::actingAs($this->admin);
+        $this->getJson('/api/v1/projects?status=ready')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('meta.stage_counts', [
+                'design' => 0,
+                'approval' => 0,
+                'construction' => 2,
+                'finishing' => 0,
+                'ready' => 1,
+            ]);
+    }
+
     public function test_foreman_cannot_open_or_change_other_projects(): void
     {
         $foreman = User::factory()->foreman()->create();

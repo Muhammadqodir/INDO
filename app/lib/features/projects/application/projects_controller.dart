@@ -50,10 +50,14 @@ class ProjectsListState {
     required this.total,
     required this.page,
     required this.hasMore,
+    this.stageCounts,
     this.loadingMore = false,
   });
 
   final List<Project> items;
+
+  /// Projects per stage across the search, ignoring the stage filter.
+  final Map<ProjectStatus, int>? stageCounts;
   final int total;
   final int page;
   final bool hasMore;
@@ -70,6 +74,7 @@ class ProjectsListState {
     total: total ?? this.total,
     page: page ?? this.page,
     hasMore: hasMore ?? this.hasMore,
+    stageCounts: stageCounts,
     loadingMore: loadingMore ?? this.loadingMore,
   );
 }
@@ -92,7 +97,17 @@ class ProjectsController extends AsyncNotifier<ProjectsListState> {
       total: page.total,
       page: page.currentPage,
       hasMore: page.hasMore,
+      stageCounts: _stageCounts(page.meta),
     );
+  }
+
+  static Map<ProjectStatus, int>? _stageCounts(Map<String, dynamic> meta) {
+    final raw = meta['stage_counts'];
+    if (raw is! Map) return null;
+    return {
+      for (final s in ProjectStatus.values)
+        s: (raw[s.name] as num?)?.toInt() ?? 0,
+    };
   }
 
   Future<void> loadMore() async {

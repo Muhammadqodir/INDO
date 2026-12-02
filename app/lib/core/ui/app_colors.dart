@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// Design tokens, shadcn/ui style: neutral surfaces, 1px borders,
-/// one brand accent. Read them with `context.colors`.
+/// Design tokens — "from blueprint to built". Drawing-sheet white, ink black
+/// (the logo), concrete greys, a cool blueprint line for grids and
+/// placeholders, and one hi-vis signal colour reserved for the stage a
+/// project is in right now. Read them with `context.colors`.
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
@@ -20,24 +22,39 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.destructiveSoft,
     required this.warning,
     required this.warningSoft,
+    required this.signal,
+    required this.signalInk,
+    required this.signalSoft,
+    required this.blueprint,
   });
 
   static const light = AppColors(
-    background: Color(0xFFF6F5F1),
+    // Sheet: pure white, the paper drawings are printed on.
+    background: Color(0xFFFFFFFF),
     card: Color(0xFFFFFFFF),
-    foreground: Color(0xFF18181B),
-    muted: Color(0xFFF0EFEA),
-    mutedForeground: Color(0xFF71717A),
-    border: Color(0xFFE6E4DE),
-    input: Color(0xFFDDDAD3),
-    primary: Color(0xFF1F6B4A),
+    // Ink: the logo's black.
+    foreground: Color(0xFF000000),
+    // Concrete: fills for fields, placeholders, pressed rows.
+    muted: Color(0xFFF1F2F4),
+    // Graphite: secondary text (7:1 on white).
+    mutedForeground: Color(0xFF5A5F67),
+    border: Color(0xFFE2E4E8),
+    input: Color(0xFFCDD1D7),
+    primary: Color(0xFF000000),
     primaryForeground: Color(0xFFFFFFFF),
-    primarySoft: Color(0xFFE6F0EA),
-    secondary: Color(0xFFF0EFEA),
-    destructive: Color(0xFFDC2626),
-    destructiveSoft: Color(0xFFFDECEC),
-    warning: Color(0xFFB45309),
-    warningSoft: Color(0xFFFEF3E2),
+    primarySoft: Color(0xFFF1F2F4),
+    secondary: Color(0xFFF1F2F4),
+    destructive: Color(0xFFD92D20),
+    destructiveSoft: Color(0xFFFDEDEB),
+    warning: Color(0xFFB54708),
+    warningSoft: Color(0xFFFEF4E6),
+    // Hi-vis: the current stage, active work. Fill only — use [signalInk]
+    // for text on white.
+    signal: Color(0xFFFF5A00),
+    signalInk: Color(0xFFB83F00),
+    signalSoft: Color(0xFFFFEDE3),
+    // Blueprint line: drafting grids on placeholders.
+    blueprint: Color(0xFFD8DEE8),
   );
 
   final Color background;
@@ -55,6 +72,10 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color destructiveSoft;
   final Color warning;
   final Color warningSoft;
+  final Color signal;
+  final Color signalInk;
+  final Color signalSoft;
+  final Color blueprint;
 
   @override
   AppColors copyWith() => this;
@@ -64,12 +85,12 @@ class AppColors extends ThemeExtension<AppColors> {
       t < 0.5 || other == null ? this : other;
 }
 
-/// Corner radii, shadcn `--radius` scale.
+/// Corner radii. Crisp, drawing-like corners; larger only for photo cards.
 abstract final class AppRadius {
   static const sm = 6.0;
-  static const md = 8.0;
-  static const lg = 12.0;
-  static const xl = 16.0;
+  static const md = 10.0;
+  static const lg = 14.0;
+  static const xl = 20.0;
 }
 
 extension AppThemeContext on BuildContext {

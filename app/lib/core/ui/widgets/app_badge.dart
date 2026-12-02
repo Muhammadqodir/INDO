@@ -19,12 +19,8 @@ class AppBadge extends StatelessWidget {
     final c = context.colors;
     final (bg, fg, border) = switch (variant) {
       AppBadgeVariant.neutral => (c.muted, c.foreground, c.muted),
-      AppBadgeVariant.primary => (c.primarySoft, c.primary, c.primarySoft),
-      AppBadgeVariant.outline => (
-        Colors.transparent,
-        c.mutedForeground,
-        c.border,
-      ),
+      AppBadgeVariant.primary => (c.foreground, c.card, c.foreground),
+      AppBadgeVariant.outline => (Colors.transparent, c.foreground, c.input),
       AppBadgeVariant.warning => (c.warningSoft, c.warning, c.warningSoft),
       AppBadgeVariant.destructive => (
         c.destructiveSoft,
@@ -34,15 +30,19 @@ class AppBadge extends StatelessWidget {
     };
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppRadius.sm - 2),
         border: Border.all(color: border),
       ),
       child: Text(
         label,
-        style: context.text.labelMedium?.copyWith(color: fg, height: 1.4),
+        style: context.text.labelMedium?.copyWith(
+          color: fg,
+          height: 1.4,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }

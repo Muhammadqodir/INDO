@@ -124,15 +124,12 @@ class FilterChips<T> extends StatelessWidget {
                   },
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 150),
-                    height: 32,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    height: 34,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: option.value == value ? c.foreground : c.card,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: option.value == value ? c.foreground : c.input,
-                      ),
+                      color: option.value == value ? c.foreground : c.muted,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                     child: Text(
                       option.label,
