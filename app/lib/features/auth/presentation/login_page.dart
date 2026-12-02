@@ -10,7 +10,6 @@ import '../../../core/ui/widgets/app_alert.dart';
 import '../../../core/ui/widgets/app_button.dart';
 import '../../../core/ui/widgets/app_logo.dart';
 import '../../../core/ui/widgets/app_text_field.dart';
-import '../../../core/ui/widgets/language_switcher.dart';
 import '../../projects/domain/project.dart';
 import '../../projects/presentation/project_widgets.dart';
 import '../application/auth_controller.dart';
@@ -157,11 +156,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 40),
-                  const FadeSlideIn(
-                    delay: Duration(milliseconds: 160),
-                    child: LanguageSwitcher(),
                   ),
                 ],
               ),
