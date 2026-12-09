@@ -220,4 +220,42 @@ class CameraTest extends TestCase
         // Production sets CORS_ALLOWED_ORIGINS to app.indo.uz only; Camera Lab is added in code.
         $this->assertContains('https://camera.indo.uz', config('cors.allowed_origins'));
     }
+
+    public function test_region_is_detected_when_the_key_only_exists_in_one(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $tokenHosts = [];
+        Http::fake(function (Request $request) use (&$tokenHosts) {
+            $host = parse_url($request->url(), PHP_URL_HOST);
+            if (str_ends_with($request->url(), '/token/get')) {
+                $tokenHosts[] = $host;
+
+                return $host === 'iusopen.ezvizlife.com'
+                    ? Http::response(['code' => '200', 'data' => [
+                        'accessToken' => 'at.us', 'expireTime' => now()->addDays(7)->getTimestampMs(), 'areaDomain' => self::AREA,
+                    ]])
+                    : Http::response(['code' => '10017', 'msg' => "AppKey doesn't exist"]);
+            }
+
+            return Http::response(['code' => '200', 'data' => []]);
+        });
+
+        $this->putJson('/api/v1/ezviz/settings', ['app_key' => 'uskey', 'app_secret' => 'ussecret'])
+            ->assertOk()
+            ->assertJsonPath('region', 'us');
+        $this->assertSame(['open.ezvizlife.com', 'iusopen.ezvizlife.com'], $tokenHosts);
+        $this->assertSame('us', Setting::get(EzvizClient::REGION));
+
+        // A wrong explicit region is reported, not silently changed.
+        $this->putJson('/api/v1/ezviz/settings', ['app_key' => 'uskey', 'app_secret' => 'ussecret', 'region' => 'eu'])
+            ->assertUnprocessable()
+            ->assertJsonPath('ezviz_code', '10017');
+        $this->assertSame('us', Setting::get(EzvizClient::REGION));
+
+        // Later token refreshes go to the stored region.
+        $tokenHosts = [];
+        cache()->flush();
+        $this->getJson('/api/v1/cameras')->assertOk();
+        $this->assertSame(['iusopen.ezvizlife.com'], $tokenHosts);
+    }
 }

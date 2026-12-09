@@ -18,7 +18,7 @@ class EzvizException implements Exception {
   static const _hints = {
     '10001': 'A parameter is missing or malformed.',
     '10005': 'This AppKey is frozen.',
-    '10017': 'AppKey not found — check the AppKey.',
+    '10017': 'AppKey not found — check the AppKey, or pick the region the EZVIZ account was registered in.',
     '10030': 'AppKey and AppSecret do not match.',
     '10028': 'Daily snapshot limit reached for this AppKey.',
     '20002': 'Device not found — check the serial, and that the camera is online and registered.',

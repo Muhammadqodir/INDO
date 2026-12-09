@@ -17,6 +17,7 @@ class _EzvizKeysSheetState extends State<EzvizKeysSheet> {
   final _key = TextEditingController();
   final _secret = TextEditingController();
   late final Future<EzvizSettings> _current = widget.lab.ezvizSettings();
+  String? _region; // null = auto-detect
   bool _busy = false;
   String? _error;
 
@@ -39,8 +40,8 @@ class _EzvizKeysSheetState extends State<EzvizKeysSheet> {
       _error = null;
     });
     try {
-      await widget.lab.saveEzvizKeys(key, secret);
-      if (mounted) Navigator.pop(context, true);
+      final saved = await widget.lab.saveEzvizKeys(key, secret, region: _region);
+      if (mounted) Navigator.pop(context, ezvizRegions[saved.region] ?? saved.region ?? '');
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
     } finally {
@@ -67,7 +68,9 @@ class _EzvizKeysSheetState extends State<EzvizKeysSheet> {
                 null when snap.hasError => 'Could not read the current keys.',
                 null => 'Checking…',
                 EzvizSettings(configured: false) => 'Not set yet.',
-                _ => 'Current AppKey ${s.appKey}${s.source == 'env' ? ' (from server environment)' : ''}.',
+                _ =>
+                  'Current AppKey ${s.appKey}, region ${ezvizRegions[s.region] ?? s.region}'
+                      '${s.source == 'env' ? ' (from server environment)' : ''}.',
               };
               return Text(
                 '$status From open.ezvizlife.com → your application. Saved encrypted on the INDO server; '
@@ -77,6 +80,16 @@ class _EzvizKeysSheetState extends State<EzvizKeysSheet> {
             },
           ),
           const SizedBox(height: 16),
+          DropdownButtonFormField<String?>(
+            initialValue: _region,
+            decoration: const InputDecoration(labelText: 'Region'),
+            items: [
+              const DropdownMenuItem(value: null, child: Text('Auto-detect')),
+              for (final e in ezvizRegions.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
+            ],
+            onChanged: _busy ? null : (v) => setState(() => _region = v),
+          ),
+          const SizedBox(height: 12),
           TextField(
             controller: _key,
             decoration: const InputDecoration(labelText: 'AppKey'),

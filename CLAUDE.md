@@ -101,7 +101,8 @@ with **login + password** (no email).
 - Sign-in with INDO **admin** accounts (`auth/login`); everything goes through the API, which holds the
   EZVIZ AppKey/AppSecret. Admins enter the keys once in the app (EZVIZ keys) → `PUT ezviz/settings`
   verifies them with EZVIZ and stores them encrypted in the `settings` table (`EZVIZ_APP_KEY` /
-  `EZVIZ_APP_SECRET` env is a fallback). The secret is never returned. Never commit keys or camera
+  `EZVIZ_APP_SECRET` / `EZVIZ_REGION` env is a fallback). An AppKey only exists in its account's region
+  (`EzvizClient::REGIONS`; elsewhere EZVIZ says 10017): the region is auto-detected or picked in the sheet. The secret is never returned. Never commit keys or camera
   verification codes.
 - API (`can:cameras` gate = admins): `ezviz/settings` (GET/PUT/DELETE), `cameras` (apiResource keyed by
   serial; EZVIZ's raw fields), `cameras/{serial}/live|capture|ptz|encryption`, `cameras/player-token`.

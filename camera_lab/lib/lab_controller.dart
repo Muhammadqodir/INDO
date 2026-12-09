@@ -26,7 +26,20 @@ class EzvizSettings {
 
   /// `settings` (saved in the app) or `env` (server environment).
   String? get source => raw['source'] as String?;
+
+  /// EZVIZ region id (global, us, eu, sg, in, sa); see [ezvizRegions].
+  String? get region => raw['region'] as String?;
 }
+
+/// EZVIZ Open Platform regions. An AppKey only exists in its account's region.
+const ezvizRegions = {
+  'global': 'Global',
+  'us': 'North America',
+  'eu': 'Europe',
+  'sg': 'Asia (Singapore)',
+  'in': 'India',
+  'sa': 'South America',
+};
 
 /// App state: the INDO session (Sanctum token) and every camera action.
 /// The EZVIZ AppKey/AppSecret live on the INDO server, never on this device.
@@ -102,8 +115,9 @@ class LabController extends ChangeNotifier {
 
   Future<EzvizSettings> ezvizSettings() async => EzvizSettings(await api.get('/ezviz/settings'));
 
-  Future<EzvizSettings> saveEzvizKeys(String appKey, String appSecret) async =>
-      EzvizSettings(await api.put('/ezviz/settings', {'app_key': appKey, 'app_secret': appSecret}));
+  /// [region] null = let the server try every region.
+  Future<EzvizSettings> saveEzvizKeys(String appKey, String appSecret, {String? region}) async =>
+      EzvizSettings(await api.put('/ezviz/settings', {'app_key': appKey, 'app_secret': appSecret, 'region': region}));
 
   /// Token for EZVIZ's web player (EZUIKit streams straight from EZVIZ).
   Future<({String accessToken, String areaDomain})> playerToken() async {

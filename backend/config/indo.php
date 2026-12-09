@@ -34,7 +34,8 @@ return [
     | in the app (settings table, encrypted); these env values are a fallback.
     */
     'ezviz' => [
-        'host' => env('EZVIZ_HOST', 'https://open.ezvizlife.com'),
+        // global, us, eu, sg, in, sa — see EzvizClient::REGIONS.
+        'region' => env('EZVIZ_REGION', 'global'),
         'app_key' => env('EZVIZ_APP_KEY'),
         'app_secret' => env('EZVIZ_APP_SECRET'),
     ],

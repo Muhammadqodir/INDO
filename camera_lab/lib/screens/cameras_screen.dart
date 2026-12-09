@@ -36,14 +36,14 @@ class _CamerasScreenState extends State<CamerasScreen> {
   }
 
   Future<void> _editKeys() async {
-    final saved = await showModalBottomSheet<bool>(
+    final region = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => EzvizKeysSheet(lab: widget.lab),
     );
-    if (saved == true) {
-      if (mounted) showMessage(context, 'EZVIZ keys saved on the server.');
+    if (region != null) {
+      if (mounted) showMessage(context, 'EZVIZ keys saved on the server${region.isEmpty ? '' : ' · $region'}.');
       _reload();
     }
   }

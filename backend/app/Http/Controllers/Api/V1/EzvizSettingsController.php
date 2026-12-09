@@ -20,16 +20,17 @@ class EzvizSettingsController extends Controller
     }
 
     /**
-     * Verifies the pair with EZVIZ before saving it.
+     * Verifies the pair with EZVIZ before saving it (and finds its region).
      */
     public function update(UpdateEzvizSettingsRequest $request, EzvizClient $ezviz): JsonResponse
     {
         $key = $request->validated('app_key');
         $secret = $request->validated('app_secret');
-        $token = $ezviz->verify($key, $secret);
+        $token = $ezviz->verify($key, $secret, $request->validated('region'));
 
         Setting::put(EzvizClient::KEY, $key);
         Setting::put(EzvizClient::SECRET, $secret);
+        Setting::put(EzvizClient::REGION, $token['region']);
 
         return response()->json([...$this->state($ezviz), 'area_domain' => $token['area_domain']]);
     }
@@ -41,12 +42,13 @@ class EzvizSettingsController extends Controller
         }
         Setting::forget(EzvizClient::KEY);
         Setting::forget(EzvizClient::SECRET);
+        Setting::forget(EzvizClient::REGION);
 
         return response()->json($this->state($ezviz));
     }
 
     /**
-     * @return array{configured: bool, source: ?string, app_key: ?string}
+     * @return array{configured: bool, source: ?string, app_key: ?string, region: ?string, regions: list<string>}
      */
     private function state(EzvizClient $ezviz): array
     {
@@ -57,6 +59,8 @@ class EzvizSettingsController extends Controller
             'configured' => $credentials['source'] !== null,
             'source' => $credentials['source'],
             'app_key' => $key ? substr($key, 0, 4).'…'.substr($key, -4) : null,
+            'region' => $credentials['region'],
+            'regions' => array_keys(EzvizClient::REGIONS),
         ];
     }
 }

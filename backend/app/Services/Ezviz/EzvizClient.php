@@ -20,21 +20,36 @@ class EzvizClient
 
     public const SECRET = 'ezviz.app_secret';
 
-    /** @return array{app_key: ?string, app_secret: ?string, source: ?string} */
+    public const REGION = 'ezviz.region';
+
+    /**
+     * Token endpoints per region. An AppKey only exists in the region its EZVIZ
+     * account was registered in (elsewhere EZVIZ answers 10017).
+     */
+    public const REGIONS = [
+        'global' => 'https://open.ezvizlife.com',
+        'us' => 'https://iusopen.ezvizlife.com',
+        'eu' => 'https://ieuopen.ezvizlife.com',
+        'sg' => 'https://isgpopen.ezvizlife.com',
+        'in' => 'https://iindiaopen.ezvizlife.com',
+        'sa' => 'https://isaopen.ezvizlife.com',
+    ];
+
+    /** @return array{app_key: ?string, app_secret: ?string, region: ?string, source: ?string} */
     public function credentials(): array
     {
         $key = Setting::get(self::KEY);
         $secret = Setting::get(self::SECRET);
         if ($key && $secret) {
-            return ['app_key' => $key, 'app_secret' => $secret, 'source' => 'settings'];
+            return ['app_key' => $key, 'app_secret' => $secret, 'region' => Setting::get(self::REGION, 'global'), 'source' => 'settings'];
         }
 
         $key = config('indo.ezviz.app_key');
         $secret = config('indo.ezviz.app_secret');
 
         return $key && $secret
-            ? ['app_key' => $key, 'app_secret' => $secret, 'source' => 'env']
-            : ['app_key' => null, 'app_secret' => null, 'source' => null];
+            ? ['app_key' => $key, 'app_secret' => $secret, 'region' => config('indo.ezviz.region'), 'source' => 'env']
+            : ['app_key' => null, 'app_secret' => null, 'region' => null, 'source' => null];
     }
 
     public function configured(): bool
@@ -43,19 +58,33 @@ class EzvizClient
     }
 
     /**
-     * Checks a key pair against EZVIZ and caches the resulting token.
+     * Checks a key pair against EZVIZ and caches the resulting token. Without a
+     * region, every region is tried until one knows the AppKey.
      *
-     * @return array{access_token: string, area_domain: string, expires_at: int}
+     * @return array{access_token: string, area_domain: string, expires_at: int, region: string}
      */
-    public function verify(string $appKey, string $appSecret): array
+    public function verify(string $appKey, string $appSecret, ?string $region = null): array
     {
-        return $this->fetchToken($appKey, $appSecret);
+        $regions = $region ? [$region] : array_keys(self::REGIONS);
+        $notFound = null;
+        foreach ($regions as $id) {
+            try {
+                return [...$this->fetchToken($appKey, $appSecret, $id), 'region' => $id];
+            } catch (EzvizException $e) {
+                if ($e->ezvizCode !== '10017') { // 10017: AppKey doesn't exist (in this region)
+                    throw $e;
+                }
+                $notFound = $e;
+            }
+        }
+
+        throw $notFound;
     }
 
     /** @return array{access_token: string, area_domain: string, expires_at: int} */
     public function token(bool $fresh = false): array
     {
-        ['app_key' => $key, 'app_secret' => $secret] = $this->credentials();
+        ['app_key' => $key, 'app_secret' => $secret, 'region' => $region] = $this->credentials();
         if (! $key || ! $secret) {
             throw new EzvizException('not_configured', __('messages.ezviz.not_configured'), 409);
         }
@@ -65,7 +94,7 @@ class EzvizClient
             return $cached;
         }
 
-        return $this->fetchToken($key, $secret);
+        return $this->fetchToken($key, $secret, $region);
     }
 
     public function forgetToken(string $appKey): void
@@ -95,16 +124,17 @@ class EzvizClient
     }
 
     /** @return array{access_token: string, area_domain: string, expires_at: int} */
-    private function fetchToken(string $appKey, string $appSecret): array
+    private function fetchToken(string $appKey, string $appSecret, ?string $region): array
     {
-        $json = $this->post(config('indo.ezviz.host'), '/api/lapp/token/get', [
+        $host = self::REGIONS[$region] ?? self::REGIONS['global'];
+        $json = $this->post($host, '/api/lapp/token/get', [
             'appKey' => $appKey,
             'appSecret' => $appSecret,
         ]);
         $data = $json['data'] ?? [];
         $token = [
             'access_token' => (string) $data['accessToken'],
-            'area_domain' => rtrim((string) ($data['areaDomain'] ?? config('indo.ezviz.host')), '/'),
+            'area_domain' => rtrim((string) ($data['areaDomain'] ?? $host), '/'),
             'expires_at' => (int) ($data['expireTime'] ?? now()->addDays(7)->getTimestampMs()),
         ];
         Cache::put($this->cacheKey($appKey), $token, now()->addDays(6));
