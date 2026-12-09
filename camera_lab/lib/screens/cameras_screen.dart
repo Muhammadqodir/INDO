@@ -5,6 +5,7 @@ import '../ezviz/ezviz_api.dart';
 import '../lab_controller.dart';
 import '../main.dart';
 import 'camera_screen.dart';
+import 'ezviz_keys_sheet.dart';
 import 'log_screen.dart';
 
 class CamerasScreen extends StatefulWidget {
@@ -34,19 +35,32 @@ class _CamerasScreenState extends State<CamerasScreen> {
     if (added == true) _reload();
   }
 
-  Future<void> _disconnect() async {
+  Future<void> _editKeys() async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => EzvizKeysSheet(lab: widget.lab),
+    );
+    if (saved == true) {
+      if (mounted) showMessage(context, 'EZVIZ keys saved on the server.');
+      _reload();
+    }
+  }
+
+  Future<void> _signOut() async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Disconnect?'),
-        content: const Text('Forgets the AppSecret and token on this device. Cameras stay in the EZVIZ account.'),
+        title: const Text('Sign out?'),
+        content: const Text('Cameras and EZVIZ keys stay on the server.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Disconnect')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sign out')),
         ],
       ),
     );
-    if (ok == true) widget.lab.disconnect();
+    if (ok == true) widget.lab.signOut();
   }
 
   @override
@@ -61,7 +75,14 @@ class _CamerasScreenState extends State<CamerasScreen> {
             icon: const Icon(Icons.receipt_long_outlined),
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LogScreen(api: lab.api))),
           ),
-          IconButton(tooltip: 'Disconnect', icon: const Icon(Icons.logout), onPressed: _disconnect),
+          PopupMenuButton<String>(
+            onSelected: (v) => v == 'keys' ? _editKeys() : _signOut(),
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'keys', child: Text('EZVIZ keys')),
+              const PopupMenuDivider(),
+              PopupMenuItem(value: 'out', child: Text('Sign out (${lab.user?.login})')),
+            ],
+          ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -79,6 +100,17 @@ class _CamerasScreenState extends State<CamerasScreen> {
             builder: (context, snap) {
               if (snap.connectionState != ConnectionState.done) {
                 return const Center(child: CircularProgressIndicator());
+              }
+              final error = snap.error;
+              if (error is EzvizException && error.code == 'not_configured') {
+                return _Message(
+                  icon: Icons.key_outlined,
+                  title: 'Add EZVIZ keys',
+                  body:
+                      'Paste the AppKey and AppSecret of your EZVIZ Open Platform application once. '
+                      'They are saved encrypted on the INDO server.',
+                  action: FilledButton(onPressed: _editKeys, child: const Text('Add EZVIZ keys')),
+                );
               }
               if (snap.hasError) {
                 return _Message(
@@ -108,7 +140,7 @@ class _CamerasScreenState extends State<CamerasScreen> {
                     return Padding(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                       child: Text(
-                        '${lab.region.label} · ${lab.token?.areaDomain.replaceFirst('https://', '')}',
+                        '${devices.length} camera${devices.length == 1 ? '' : 's'} · ${lab.user?.name}',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Palette.mutedText),
                       ),
                     );

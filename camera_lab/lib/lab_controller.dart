@@ -5,186 +5,177 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ezviz/ezviz_api.dart';
 
-/// App state: EZVIZ credentials, the cached token and per-camera
-/// verification codes. Everything is kept in SharedPreferences on this
-/// device only (it is a test tool — nothing goes into the repo).
+/// INDO API host: `--dart-define=API_BASE_URL=http://127.0.0.1:8000` for local.
+const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'https://api.indo.uz');
+
+class LabUser {
+  LabUser(this.raw);
+  final Map<String, dynamic> raw;
+
+  String get name => '${raw['name'] ?? ''}';
+  String get login => '${raw['login'] ?? ''}';
+  bool get isAdmin => raw['role'] == 'admin';
+}
+
+class EzvizSettings {
+  EzvizSettings(this.raw);
+  final Map<String, dynamic> raw;
+
+  bool get configured => raw['configured'] == true;
+  String? get appKey => raw['app_key'] as String?;
+
+  /// `settings` (saved in the app) or `env` (server environment).
+  String? get source => raw['source'] as String?;
+}
+
+/// App state: the INDO session (Sanctum token) and every camera action.
+/// The EZVIZ AppKey/AppSecret live on the INDO server, never on this device.
 class LabController extends ChangeNotifier {
-  LabController(this._prefs);
+  LabController(this._prefs) {
+    api.onUnauthorized = _dropSession;
+  }
 
   static Future<LabController> load() async {
     final c = LabController(await SharedPreferences.getInstance());
-    c._restore();
+    await c._restore();
     return c;
   }
 
   final SharedPreferences _prefs;
-  final api = EzvizApi();
+  final api = ServerApi(apiBaseUrl);
 
-  String appKey = '';
-  String _appSecret = '';
-  EzvizRegion region = ezvizRegions.first;
-  EzvizToken? token;
-  Map<String, String> _codes = {};
+  LabUser? user;
 
-  bool get connected => token != null;
+  bool get signedIn => user != null;
 
-  void _restore() {
-    appKey = _prefs.getString('appKey') ?? '';
-    _appSecret = _prefs.getString('appSecret') ?? '';
-    region = regionById(_prefs.getString('region'));
-    final t = _prefs.getString('token');
-    token = t == null ? null : EzvizToken.fromJson(jsonDecode(t) as Map<String, dynamic>);
-    final codes = _prefs.getString('codes');
-    _codes = codes == null ? {} : Map<String, String>.from(jsonDecode(codes) as Map);
-  }
-
-  Future<void> connect({required String appKey, required String appSecret, required EzvizRegion region}) async {
-    final t = await api.fetchToken(region, appKey, appSecret);
-    this.appKey = appKey;
-    _appSecret = appSecret;
-    this.region = region;
-    token = t;
-    await _prefs.setString('appKey', appKey);
-    await _prefs.setString('appSecret', appSecret);
-    await _prefs.setString('region', region.id);
-    await _prefs.setString('token', jsonEncode(t.toJson()));
-    notifyListeners();
-  }
-
-  Future<void> disconnect() async {
-    token = null;
-    _appSecret = '';
-    await _prefs.remove('appSecret');
-    await _prefs.remove('token');
-    notifyListeners();
-  }
-
-  Future<EzvizToken> freshToken({bool force = false}) async {
-    final t = token;
-    if (t != null && t.isFresh && !force) return t;
-    if (appKey.isEmpty || _appSecret.isEmpty) {
-      throw EzvizException('AUTH', 'Not connected to EZVIZ');
+  Future<void> _restore() async {
+    // Camera Lab used to keep EZVIZ keys on the device; they now live on the server.
+    for (final k in ['appKey', 'appSecret', 'region', 'token', 'codes']) {
+      await _prefs.remove(k);
     }
-    final next = await api.fetchToken(region, appKey, _appSecret);
-    token = next;
-    await _prefs.setString('token', jsonEncode(next.toJson()));
-    return next;
+    final token = _prefs.getString('session_token');
+    final u = _prefs.getString('session_user');
+    if (token != null && u != null) {
+      api.token = token;
+      user = LabUser(jsonDecode(u) as Map<String, dynamic>);
+    }
   }
 
-  /// Authenticated call; re-fetches the token once on 10002 (expired).
-  Future<Map<String, dynamic>> call(String path, [Map<String, dynamic> params = const {}]) async {
-    var t = await freshToken();
+  Future<void> signIn(String login, String password) async {
+    final json = await api.post('/auth/login', {
+      'login': login,
+      'password': password,
+      'device_name': 'camera-lab${kIsWeb ? '-web' : ''}',
+    });
+    final u = LabUser((json['user'] as Map).cast<String, dynamic>());
+    api.token = json['token'] as String;
+    if (!u.isAdmin) {
+      await api.post('/auth/logout').catchError((_) => <String, dynamic>{});
+      api.token = null;
+      throw EzvizException('403', 'Camera Lab is for administrators only.');
+    }
+    user = u;
+    await _prefs.setString('session_token', api.token!);
+    await _prefs.setString('session_user', jsonEncode(u.raw));
+    notifyListeners();
+  }
+
+  Future<void> signOut() async {
     try {
-      return await api.post(t.areaDomain, path, {'accessToken': t.accessToken, ...params});
-    } on EzvizException catch (e) {
-      if (e.code != '10002') rethrow;
-      t = await freshToken(force: true);
-      return api.post(t.areaDomain, path, {'accessToken': t.accessToken, ...params});
+      await api.post('/auth/logout');
+    } catch (_) {
+      // Signing out locally is enough if the server can't be reached.
     }
+    _dropSession();
   }
 
-  // ---- Verification codes (needed for encrypted video & encryption toggle).
-
-  String? codeFor(String serial) => _codes[serial];
-
-  Future<void> saveCode(String serial, String code) async {
-    _codes[serial] = code;
-    await _prefs.setString('codes', jsonEncode(_codes));
+  void _dropSession() {
+    if (user == null && api.token == null) return;
+    api.token = null;
+    user = null;
+    _prefs.remove('session_token');
+    _prefs.remove('session_user');
+    notifyListeners();
   }
 
-  // ---- Devices.
+  // ---- EZVIZ keys (stored encrypted on the server; the secret is write-only).
+
+  Future<EzvizSettings> ezvizSettings() async => EzvizSettings(await api.get('/ezviz/settings'));
+
+  Future<EzvizSettings> saveEzvizKeys(String appKey, String appSecret) async =>
+      EzvizSettings(await api.put('/ezviz/settings', {'app_key': appKey, 'app_secret': appSecret}));
+
+  /// Token for EZVIZ's web player (EZUIKit streams straight from EZVIZ).
+  Future<({String accessToken, String areaDomain})> playerToken() async {
+    final json = await api.get('/cameras/player-token');
+    return (accessToken: json['access_token'] as String, areaDomain: json['area_domain'] as String);
+  }
+
+  // ---- Cameras.
 
   Future<List<EzvizDevice>> devices() async {
-    final out = <EzvizDevice>[];
-    for (var page = 0; page < 20; page++) {
-      final json = await call('/api/lapp/device/list', {'pageStart': page, 'pageSize': 50});
-      final list = (json['data'] as List? ?? []).cast<Map<String, dynamic>>();
-      out.addAll(list.map(EzvizDevice.new));
-      final total = (json['page'] as Map?)?['total'];
-      if (list.length < 50 || (total is int && out.length >= total)) break;
-    }
-    return out;
+    final json = await api.get('/cameras');
+    return (json['data'] as List).cast<Map<String, dynamic>>().map(EzvizDevice.new).toList();
   }
 
-  Future<EzvizDevice> deviceInfo(String serial) async {
-    final json = await call('/api/lapp/device/info', {'deviceSerial': serial});
-    return EzvizDevice(json['data'] as Map<String, dynamic>);
-  }
-
-  Future<List<EzvizChannel>> channels(String serial) async {
-    final json = await call('/api/lapp/device/camera/list', {'deviceSerial': serial});
-    final list = (json['data'] as List? ?? []).cast<Map<String, dynamic>>();
-    final channels = list.map(EzvizChannel.new).toList()..sort((a, b) => a.no.compareTo(b.no));
-    return channels.isEmpty
-        ? [
-            EzvizChannel({'channelNo': 1}),
-          ]
-        : channels;
+  Future<({EzvizDevice device, List<EzvizChannel> channels, bool hasCode})> camera(String serial) async {
+    final json = await api.get('/cameras/$serial');
+    final channels = (json['channels'] as List? ?? []).cast<Map<String, dynamic>>().map(EzvizChannel.new).toList()
+      ..sort((a, b) => a.no.compareTo(b.no));
+    return (
+      device: EzvizDevice((json['data'] as Map).cast<String, dynamic>()),
+      channels: channels.isEmpty
+          ? [
+              EzvizChannel({'channelNo': 1}),
+            ]
+          : channels,
+      hasCode: json['has_validate_code'] == true,
+    );
   }
 
   Future<void> addDevice(String serial, String code, {String? name}) async {
-    try {
-      await call('/api/lapp/device/add', {'deviceSerial': serial, 'validateCode': code});
-    } on EzvizException catch (e) {
-      // Already in this account — fine, keep going (rename, save code).
-      if (e.code != '20017') rethrow;
-    }
-    await saveCode(serial, code);
-    if (name != null && name.trim().isNotEmpty) await rename(serial, name.trim());
+    await api.post('/cameras', {
+      'serial': serial,
+      'validate_code': code,
+      'name': name == null || name.trim().isEmpty ? null : name.trim(),
+    });
     notifyListeners();
   }
 
   Future<void> deleteDevice(String serial) async {
-    await call('/api/lapp/device/delete', {'deviceSerial': serial});
-    _codes.remove(serial);
-    await _prefs.setString('codes', jsonEncode(_codes));
+    await api.delete('/cameras/$serial');
     notifyListeners();
   }
 
-  Future<void> rename(String serial, String name) =>
-      call('/api/lapp/device/name/update', {'deviceSerial': serial, 'deviceName': name});
+  Future<void> rename(String serial, String name) => api.put('/cameras/$serial', {'name': name});
 
-  Future<void> setEncryption(String serial, {required bool on}) => call(
-    on ? '/api/lapp/device/encrypt/on' : '/api/lapp/device/encrypt/off',
-    {'deviceSerial': serial, 'validateCode': codeFor(serial)},
-  );
+  /// [code] is needed only if the server has no verification code for it yet.
+  Future<void> setEncryption(String serial, {required bool on, String? code}) =>
+      api.put('/cameras/$serial/encryption', {'enabled': on, 'validate_code': code});
 
-  /// Live stream URL (v2 API). `code` lets EZVIZ decrypt an encrypted stream.
-  Future<({String url, DateTime? expiresAt})> liveUrl(
+  /// Short-lived live URL (the server asks EZVIZ for H.265).
+  Future<String> liveUrl(
     String serial,
     int channelNo, {
     StreamProtocol protocol = StreamProtocol.hls,
     StreamQuality quality = StreamQuality.smooth,
   }) async {
-    final json = await call('/api/lapp/v2/live/address/get', {
-      'deviceSerial': serial,
-      'channelNo': channelNo,
+    final json = await api.get('/cameras/$serial/live', {
+      'channel': channelNo,
       'protocol': protocol.code,
       'quality': quality.code,
-      'expireTime': 3600, // seconds
-      'code': codeFor(serial),
-      // H7c (and most new EZVIZ models) encode H.265. Without this flag the
-      // cloud serves a 512×288 H.264 placeholder saying "codec is not H264".
-      'supportH265': 1,
     });
-    final data = json['data'] as Map<String, dynamic>;
-    final exp = data['expireTime'];
-    return (
-      url: data['url'] as String,
-      expiresAt: exp is int ? DateTime.fromMillisecondsSinceEpoch(exp) : DateTime.tryParse('$exp'),
-    );
+    return json['url'] as String;
   }
 
   Future<String> capture(String serial, int channelNo) async {
-    final json = await call('/api/lapp/device/capture', {'deviceSerial': serial, 'channelNo': channelNo});
-    return (json['data'] as Map)['picUrl'] as String;
+    final json = await api.post('/cameras/$serial/capture', {'channel': channelNo});
+    return json['url'] as String;
   }
 
-  Future<void> ptzStart(String serial, int channelNo, PtzDirection d, {int speed = 1}) => call(
-    '/api/lapp/device/ptz/start',
-    {'deviceSerial': serial, 'channelNo': channelNo, 'direction': d.code, 'speed': speed},
-  );
+  Future<void> ptzStart(String serial, int channelNo, PtzDirection d, {int speed = 1}) =>
+      api.post('/cameras/$serial/ptz', {'action': 'start', 'channel': channelNo, 'direction': d.code, 'speed': speed});
 
   Future<void> ptzStop(String serial, int channelNo, [PtzDirection? d]) =>
-      call('/api/lapp/device/ptz/stop', {'deviceSerial': serial, 'channelNo': channelNo, 'direction': d?.code});
+      api.post('/cameras/$serial/ptz', {'action': 'stop', 'channel': channelNo, 'direction': d?.code});
 }

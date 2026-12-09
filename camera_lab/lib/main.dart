@@ -3,7 +3,7 @@ import 'package:media_kit/media_kit.dart';
 
 import 'lab_controller.dart';
 import 'screens/cameras_screen.dart';
-import 'screens/setup_screen.dart';
+import 'screens/login_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -53,7 +53,7 @@ class CameraLabApp extends StatelessWidget {
       ),
       home: ListenableBuilder(
         listenable: lab,
-        builder: (context, _) => lab.connected ? CamerasScreen(lab: lab) : SetupScreen(lab: lab),
+        builder: (context, _) => lab.signedIn ? CamerasScreen(lab: lab) : LoginScreen(lab: lab),
       ),
     );
   }

@@ -6,13 +6,14 @@ before the camera feature goes into the INDO app. It talks straight to the
 
 What it does:
 
-- Connect with an EZVIZ Open Platform **AppKey + AppSecret** (region auto-detected).
+- Sign in with an **INDO administrator** account (same as the INDO app, via api.indo.uz).
+- EZVIZ AppKey/AppSecret are saved **on the INDO server** (encrypted), entered once under ⋯ → EZVIZ keys.
 - List the account's cameras with online status.
 - Add a camera by **serial number + 6-letter verification code** (from the label), rename, remove.
-- Live view over HLS, HD / Smooth quality, lens (channel) switch for dual-lens cameras, mute.
+- Live view, HD / Smooth quality, lens (channel) switch for dual-lens cameras, mute.
 - Pan / tilt: press-and-hold pad, 8 directions, 3 speeds.
 - Snapshot, copy HLS / FLV / RTMP / ezopen links (to test in VLC), video encryption on/off.
-- **API log**: every call with its EZVIZ result code (secrets masked).
+- **API log**: every server call with its result / EZVIZ code (secrets masked).
 
 ## Run
 
@@ -35,19 +36,17 @@ accounts use the `open.ezviz.com` host. Deployed with Coolify from `camera_lab/D
 
 1. Sign in at https://open.ezvizlife.com with the EZVIZ account that owns the cameras
    (or that should own them), create an application, copy AppKey + AppSecret.
-2. Open the app, leave region on *Global*, paste the keys, Connect.
+2. Sign in to Camera Lab as an INDO admin. On first use it asks for the EZVIZ keys; the server
+   checks them with EZVIZ and stores them. Change them later under ⋯ → EZVIZ keys.
 3. Cameras already added in the EZVIZ phone app under that account show up right away.
    New ones: *Add camera* → serial + verification code. A camera bound to another
    account (error 20013) must be removed there first.
-4. If video does not play with error 60019, the camera's video encryption is on:
-   enter the verification code (menu → *Verification code…*) or turn encryption off.
+4. Error 60019 means video encryption is on: turn it off from the camera's ⋯ menu.
 
-Keys and verification codes are stored only on the device (SharedPreferences).
-Never commit them.
+Local API: `flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:8000`.
 
 ## Going to production (INDO)
 
-This lab calls EZVIZ with the AppSecret from the app — fine for testing, not for
-release. In INDO the AppKey/AppSecret live in the Laravel API, which keeps the token,
-maps cameras to projects (obyektlar) and gives the app short-lived stream URLs and
-a PTZ endpoint, authorised per user via `ProjectPolicy`.
+The server side is already the production shape: keys and the EZVIZ token stay in the Laravel
+API (`CameraController`, `EzvizClient`), clients get short-lived stream URLs. What's left for
+INDO: link cameras to projects (obyektlar) and open them to owners/foremen through `ProjectPolicy`.

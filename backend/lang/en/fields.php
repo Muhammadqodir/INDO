@@ -16,4 +16,8 @@ return [
     'file' => 'file',
     'category' => 'category',
     'note' => 'note',
+    'app_key' => 'AppKey',
+    'app_secret' => 'AppSecret',
+    'serial' => 'serial number',
+    'validate_code' => 'verification code',
 ];

@@ -18,4 +18,11 @@ return [
     'files' => [
         'deleted' => 'Fayl o‘chirildi.',
     ],
+    'cameras' => [
+        'deleted' => 'Kamera o‘chirildi.',
+    ],
+    'ezviz' => [
+        'not_configured' => 'EZVIZ kalitlari kiritilmagan. Administrator AppKey va AppSecret qo‘shishi kerak.',
+        'unreachable' => 'EZVIZ bilan bog‘lanib bo‘lmadi. Keyinroq urinib ko‘ring.',
+    ],
 ];

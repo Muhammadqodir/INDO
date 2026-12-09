@@ -18,4 +18,11 @@ return [
     'files' => [
         'deleted' => 'File deleted.',
     ],
+    'cameras' => [
+        'deleted' => 'Camera removed.',
+    ],
+    'ezviz' => [
+        'not_configured' => 'EZVIZ keys are not set. An administrator has to add the AppKey and AppSecret.',
+        'unreachable' => 'Could not reach EZVIZ. Try again later.',
+    ],
 ];

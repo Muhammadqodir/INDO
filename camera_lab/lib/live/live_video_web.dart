@@ -57,7 +57,7 @@ class _EzuikitLiveVideo extends LiveVideo {
     js?.destroy(_id);
     try {
       if (js == null) throw StateError('The EZVIZ web player (ezuikit.js) did not load.');
-      final token = await lab.freshToken();
+      final token = await lab.playerToken();
       await _attached();
       if (session != _session) return;
       // International accounts use the open.ezviz.com host in ezopen URLs.

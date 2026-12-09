@@ -16,4 +16,8 @@ return [
     'file' => 'файл',
     'category' => 'категория',
     'note' => 'комментарий',
+    'app_key' => 'AppKey',
+    'app_secret' => 'AppSecret',
+    'serial' => 'серийный номер',
+    'validate_code' => 'код верификации',
 ];

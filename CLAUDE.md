@@ -98,17 +98,21 @@ with **login + password** (no email).
 
 ## Camera Lab (`camera_lab/`)
 
-- Talks to the EZVIZ Open Platform HTTP API directly (`lib/ezviz/ezviz_api.dart`, `lib/lab_controller.dart`)
-  with an AppKey/AppSecret the user types in; stored only on the device. Never commit keys or
-  camera verification codes. In INDO proper the secret must live in the Laravel API instead.
-- Token from `https://open.ezvizlife.com/api/lapp/token/get` returns `areaDomain`; every other call
-  goes there. EZVIZ allows browser (CORS) calls.
+- Sign-in with INDO **admin** accounts (`auth/login`); everything goes through the API, which holds the
+  EZVIZ AppKey/AppSecret. Admins enter the keys once in the app (EZVIZ keys) → `PUT ezviz/settings`
+  verifies them with EZVIZ and stores them encrypted in the `settings` table (`EZVIZ_APP_KEY` /
+  `EZVIZ_APP_SECRET` env is a fallback). The secret is never returned. Never commit keys or camera
+  verification codes.
+- API (`can:cameras` gate = admins): `ezviz/settings` (GET/PUT/DELETE), `cameras` (apiResource keyed by
+  serial; EZVIZ's raw fields), `cameras/{serial}/live|capture|ptz|encryption`, `cameras/player-token`.
+  `App\Services\Ezviz\EzvizClient` caches the EZVIZ token and calls the `areaDomain` it returns; EZVIZ
+  errors come back as `{message, ezviz_code}` (e.g. 20007 offline, 20013 bound to another account).
 - Cameras stream **H.265**: live URLs need `supportH265=1` (otherwise a Chinese "not H264" placeholder).
   Native plays cloud HLS with media_kit (mpv) — AVPlayer can't decode H.265 in MPEG-TS. Web uses EZVIZ's
-  EZUIKit player (`web/ezviz_player.js`) on `ezopen://open.ezviz.com/{serial}/{channel}[.hd].live`.
-  `lib/live/live_video*.dart` picks the implementation per platform.
-- A camera bound to another EZVIZ account fails with 20013 (a reset doesn't unbind); Wi-Fi setup
-  needs EZVIZ's phone SDK, not the HTTP API.
+  EZUIKit player (`web/ezviz_player.js`, needs the player token) on
+  `ezopen://open.ezviz.com/{serial}/{channel}[.hd].live`. `lib/live/live_video*.dart` picks per platform.
+- `--dart-define=API_BASE_URL=…` (default https://api.indo.uz). A reset doesn't unbind a camera from
+  another EZVIZ account; Wi-Fi setup needs EZVIZ's phone SDK, not the HTTP API.
 
 ## Deployment
 

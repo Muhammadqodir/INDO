@@ -28,4 +28,14 @@ return [
             'zip', 'rar', '7z', 'mp4', 'mov',
         ],
     ],
+
+    /*
+    | EZVIZ Open Platform (site cameras). Keys are normally saved by an admin
+    | in the app (settings table, encrypted); these env values are a fallback.
+    */
+    'ezviz' => [
+        'host' => env('EZVIZ_HOST', 'https://open.ezvizlife.com'),
+        'app_key' => env('EZVIZ_APP_KEY'),
+        'app_secret' => env('EZVIZ_APP_SECRET'),
+    ],
 ];

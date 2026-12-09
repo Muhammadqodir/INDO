@@ -52,10 +52,10 @@ class _MpvLiveVideo extends LiveVideo {
     state.value = const LiveState(LivePhase.loading);
     await _player.stop();
     try {
-      final live = await lab.liveUrl(serial, channel, quality: quality);
+      final url = await lab.liveUrl(serial, channel, quality: quality);
       if (session != _session) return;
       await _player.setVolume(muted ? 0 : 100);
-      await _player.open(Media(live.url));
+      await _player.open(Media(url));
       // The cloud needs a few seconds to start pulling the camera.
       _watchdog = Timer(const Duration(seconds: 45), () {
         if (session == _session && state.value.phase == LivePhase.loading) {

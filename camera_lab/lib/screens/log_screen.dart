@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import '../ezviz/ezviz_api.dart';
 import '../main.dart';
 
-/// Every EZVIZ call with its result code — the point of a test app.
+/// Every INDO API call with its result (EZVIZ code when EZVIZ answered) — the point of a test app.
 /// Secrets (AppSecret, token, verification codes) are masked.
 class LogScreen extends StatelessWidget {
   const LogScreen({super.key, required this.api});
-  final EzvizApi api;
+  final ServerApi api;
 
   @override
   Widget build(BuildContext context) {

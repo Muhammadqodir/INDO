@@ -31,6 +31,7 @@ class _CameraScreenState extends State<CameraScreen> {
   bool _muted = true;
   int _ptzSpeed = 1;
   PtzDirection? _moving;
+  bool _hasCode = false; // verification code stored on the server
 
   @override
   void initState() {
@@ -47,12 +48,13 @@ class _CameraScreenState extends State<CameraScreen> {
 
   Future<void> _init() async {
     try {
-      final results = await Future.wait([lab.deviceInfo(serial), lab.channels(serial)]);
+      final c = await lab.camera(serial);
       if (!mounted) return;
       setState(() {
-        _device = results[0] as EzvizDevice;
-        _channels = results[1] as List<EzvizChannel>;
+        _device = c.device;
+        _channels = c.channels;
         _channel = _channels.first.no;
+        _hasCode = c.hasCode;
       });
     } catch (e) {
       if (mounted) showMessage(context, e, error: true);
@@ -64,8 +66,8 @@ class _CameraScreenState extends State<CameraScreen> {
 
   Future<void> _copyLink(StreamProtocol protocol) async {
     try {
-      final live = await lab.liveUrl(serial, _channel, protocol: protocol, quality: _quality);
-      await Clipboard.setData(ClipboardData(text: live.url));
+      final url = await lab.liveUrl(serial, _channel, protocol: protocol, quality: _quality);
+      await Clipboard.setData(ClipboardData(text: url));
       if (mounted) showMessage(context, '${protocol.label} link copied — valid for 1 hour.');
     } catch (e) {
       if (mounted) showMessage(context, e, error: true);
@@ -139,14 +141,6 @@ class _CameraScreenState extends State<CameraScreen> {
     );
   }
 
-  Future<bool> _ensureCode() async {
-    if (lab.codeFor(serial) != null) return true;
-    final code = await _ask('Verification code', label: '6 letters from the camera label', code: true);
-    if (code == null || code.length != 6) return false;
-    await lab.saveCode(serial, code);
-    return true;
-  }
-
   Future<void> _menu(String action) async {
     try {
       switch (action) {
@@ -155,21 +149,18 @@ class _CameraScreenState extends State<CameraScreen> {
           if (name == null || name.isEmpty) return;
           await lab.rename(serial, name);
           setState(() => _device = EzvizDevice({..._device.raw, 'deviceName': name}));
-        case 'code':
-          final code = await _ask(
-            'Verification code',
-            initial: lab.codeFor(serial) ?? '',
-            label: '6 letters from the camera label',
-            code: true,
-          );
-          if (code == null || code.length != 6) return;
-          await lab.saveCode(serial, code);
-          _play();
         case 'encrypt-off' || 'encrypt-on':
-          if (!await _ensureCode()) return;
+          String? code;
+          if (!_hasCode) {
+            code = await _ask('Verification code', label: '6 letters from the camera label', code: true);
+            if (code == null || code.length != 6) return;
+          }
           final on = action == 'encrypt-on';
-          await lab.setEncryption(serial, on: on);
-          setState(() => _device = EzvizDevice({..._device.raw, 'isEncrypt': on ? 1 : 0}));
+          await lab.setEncryption(serial, on: on, code: code);
+          setState(() {
+            _hasCode = true;
+            _device = EzvizDevice({..._device.raw, 'isEncrypt': on ? 1 : 0});
+          });
           if (mounted) showMessage(context, on ? 'Video encryption on' : 'Video encryption off');
           _play();
         case 'delete':
@@ -232,7 +223,6 @@ class _CameraScreenState extends State<CameraScreen> {
             onSelected: _menu,
             itemBuilder: (_) => [
               const PopupMenuItem(value: 'rename', child: Text('Rename')),
-              const PopupMenuItem(value: 'code', child: Text('Verification code…')),
               _device.encrypted == false
                   ? const PopupMenuItem(value: 'encrypt-on', child: Text('Turn video encryption on'))
                   : const PopupMenuItem(value: 'encrypt-off', child: Text('Turn video encryption off')),
@@ -324,8 +314,8 @@ class _CameraScreenState extends State<CameraScreen> {
                         foregroundColor: Colors.white,
                         side: const BorderSide(color: Colors.white38),
                       ),
-                      onPressed: needsCode ? () => _menu('code') : _play,
-                      child: Text(needsCode ? 'Enter verification code' : 'Retry'),
+                      onPressed: needsCode ? () => _menu('encrypt-off') : _play,
+                      child: Text(needsCode ? 'Turn encryption off' : 'Retry'),
                     ),
                   ],
                 ),
@@ -539,7 +529,7 @@ class _CameraScreenState extends State<CameraScreen> {
           null => 'Unknown',
         },
       ),
-      ('Verification code', lab.codeFor(serial) == null ? 'Not saved' : 'Saved on this device'),
+      ('Verification code', _hasCode ? 'Saved on the server' : 'Not saved'),
       ('Stream', '${_live.transport} · ${_quality.label}'),
     ];
     return Column(

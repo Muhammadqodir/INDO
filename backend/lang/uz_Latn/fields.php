@@ -16,4 +16,8 @@ return [
     'file' => 'fayl',
     'category' => 'turkum',
     'note' => 'izoh',
+    'app_key' => 'AppKey',
+    'app_secret' => 'AppSecret',
+    'serial' => 'seriya raqami',
+    'validate_code' => 'tasdiqlash kodi',
 ];
