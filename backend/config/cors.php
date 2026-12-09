@@ -19,7 +19,12 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => explode(',', (string) env('CORS_ALLOWED_ORIGINS', '*')),
+    // CORS_ALLOWED_ORIGINS (Coolify env) plus first-party web apps that always
+    // talk to this API from the browser: Camera Lab signs in here.
+    'allowed_origins' => array_values(array_unique(array_filter([
+        ...explode(',', (string) env('CORS_ALLOWED_ORIGINS', '*')),
+        'https://camera.indo.uz',
+    ]))),
 
     'allowed_origins_patterns' => [],
 

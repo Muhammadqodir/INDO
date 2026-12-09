@@ -214,4 +214,10 @@ class CameraTest extends TestCase
             ->assertJsonPath('access_token', 'at.token')
             ->assertJsonPath('area_domain', self::AREA);
     }
+
+    public function test_camera_lab_origin_is_always_allowed(): void
+    {
+        // Production sets CORS_ALLOWED_ORIGINS to app.indo.uz only; Camera Lab is added in code.
+        $this->assertContains('https://camera.indo.uz', config('cors.allowed_origins'));
+    }
 }
