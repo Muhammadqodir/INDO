@@ -22,6 +22,17 @@
         "app/build/web"
       ],
       "port": 5173
+    },
+    {
+      "name": "camera-web",
+      "runtimeExecutable": "php",
+      "runtimeArgs": [
+        "-S",
+        "127.0.0.1:5174",
+        "-t",
+        "camera_lab/build/web"
+      ],
+      "port": 5174
     }
   ]
 }

@@ -4,14 +4,16 @@ INDO is a platform that automates management of **property development**
 (apartments, houses, offices) — from architectural design to ready / keys in hand.
 "Development" in this project means real-estate construction, not software.
 
-The repo holds the coming soon page (https://indo.uz), the Laravel API (`backend/`)
-and the Flutter app (`app/`).
+The repo holds the coming soon page (https://indo.uz), the Laravel API (`backend/`),
+the Flutter app (`app/`) and Camera Lab (`camera_lab/`), a standalone EZVIZ camera test tool.
 
 ## Files
 
 - `index.html` — single-file coming soon page (inline CSS/JS, no build step).
 - `backend/` — Laravel 13 REST API (PHP 8.4), Sanctum bearer tokens. See "Backend".
 - `app/` — Flutter app (iOS, Android, web). See "App".
+- `camera_lab/` — standalone Flutter tool (macOS, iOS, Android, web) for testing the EZVIZ site
+  cameras (CS-H7c dual lens) before the camera feature lands in INDO. See "Camera Lab".
 - `assets/logo*.svg`, `assets/mark*.svg`, `favicon.svg` — black & white logo.
   The O is half outlined, half solid: "from blueprint to built". Keep logo B/W.
 
@@ -94,6 +96,20 @@ with **login + password** (no email).
 - API host: `--dart-define=API_BASE_URL=https://…` (defaults to localhost:8000; 10.0.2.2 on Android emulator).
 - Check: `flutter analyze` and `flutter test`. `.claude/launch.json` serves the API and a web build.
 
+## Camera Lab (`camera_lab/`)
+
+- Talks to the EZVIZ Open Platform HTTP API directly (`lib/ezviz/ezviz_api.dart`, `lib/lab_controller.dart`)
+  with an AppKey/AppSecret the user types in; stored only on the device. Never commit keys or
+  camera verification codes. In INDO proper the secret must live in the Laravel API instead.
+- Token from `https://open.ezvizlife.com/api/lapp/token/get` returns `areaDomain`; every other call
+  goes there. EZVIZ allows browser (CORS) calls.
+- Cameras stream **H.265**: live URLs need `supportH265=1` (otherwise a Chinese "not H264" placeholder).
+  Native plays cloud HLS with media_kit (mpv) — AVPlayer can't decode H.265 in MPEG-TS. Web uses EZVIZ's
+  EZUIKit player (`web/ezviz_player.js`) on `ezopen://open.ezviz.com/{serial}/{channel}[.hd].live`.
+  `lib/live/live_video*.dart` picks the implementation per platform.
+- A camera bound to another EZVIZ account fails with 20013 (a reset doesn't unbind); Wi-Fi setup
+  needs EZVIZ's phone SDK, not the HTTP API.
+
 ## Deployment
 
 Everything runs on the INDO server via **Coolify** (not GitHub Pages), project `INDO`, built from
@@ -101,9 +117,10 @@ Everything runs on the INDO server via **Coolify** (not GitHub Pages), project `
 
 | Coolify app    | uuid                       | URL                 | Build                                  |
 |----------------|----------------------------|---------------------|----------------------------------------|
-| `indo-website` | `st6bqxapfklp7iaax7nbgghz` | https://indo.uz     | static, repo root (`.dockerignore` drops `backend/`, `app/`) |
+| `indo-website` | `st6bqxapfklp7iaax7nbgghz` | https://indo.uz     | static, repo root (`.dockerignore` drops `backend/`, `app/`, `camera_lab/`) |
 | `indo-api`     | `95n9hpcv1syvndw2afkbiws3` | https://api.indo.uz | `backend/Dockerfile` (PHP 8.4 + Apache) |
 | `indo-app`     | `aynaxlff6zim3nl9yumxmc6p` | https://app.indo.uz | `app/Dockerfile` (Flutter 3.47 web → nginx) |
+| `indo-camera`  | `uol8trbozlio0easkbnpymqr` | https://camera.indo.uz | `camera_lab/Dockerfile` (Flutter 3.47 web → nginx) |
 
 - `www.indo.uz` redirects to `indo.uz`. HTTPS via Let's Encrypt (Traefik); `*.indo.uz` points at the server.
 - API data (SQLite DB + uploaded files) is in the persistent volume mounted at

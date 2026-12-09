@@ -1,0 +1,11 @@
+build
+.dart_tool
+.idea
+.flutter-plugins-dependencies
+android
+ios
+macos
+linux
+windows
+test
+Dockerfile

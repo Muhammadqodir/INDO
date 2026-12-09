@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Trigger a Coolify redeploy (pulls latest `main` from GitHub).
-# APP_UUID: website (default), indo-api 95n9hpcv1syvndw2afkbiws3, indo-app aynaxlff6zim3nl9yumxmc6p.
+# APP_UUID: website (default), indo-api 95n9hpcv1syvndw2afkbiws3, indo-app aynaxlff6zim3nl9yumxmc6p,
+# indo-camera uol8trbozlio0easkbnpymqr.
 # Token: $COOLIFY_TOKEN, or the file at $COOLIFY_TOKEN_FILE. Never commit the token.
 set -euo pipefail
 
