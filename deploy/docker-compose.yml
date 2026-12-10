@@ -1,0 +1,47 @@
+# INDO API on the VPS: Laravel (Apache) + scheduler + Caddy (HTTPS).
+# Lives in /opt/indo on the server next to .env (server only) and backend/ (rsynced).
+# Redeploy: see CLAUDE.md → Deployment.
+name: indo
+
+services:
+  api:
+    build: ./backend
+    image: indo-api:latest
+    env_file: .env
+    restart: unless-stopped
+    volumes:
+      - storage:/var/www/html/storage
+
+  # Camera status every 10 min, snapshots 12:00, payment reminders 09:00.
+  scheduler:
+    image: indo-api:latest
+    env_file: .env
+    restart: unless-stopped
+    user: www-data
+    entrypoint: ["php", "artisan", "schedule:work"]
+    healthcheck:
+      disable: true
+    volumes:
+      - storage:/var/www/html/storage
+    depends_on:
+      api:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+
+volumes:
+  storage: # SQLite DB + uploaded files: never delete
+  caddy_data: # TLS certificates
+  caddy_config:

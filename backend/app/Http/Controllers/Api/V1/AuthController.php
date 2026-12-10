@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\ChangePasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
@@ -41,7 +42,20 @@ class AuthController extends Controller
 
     public function me(Request $request): UserResource
     {
-        return new UserResource($request->user());
+        return new UserResource($request->user()->load('projects:id,name'));
+    }
+
+    /**
+     * Changes the own password (required after a temporary one) and signs
+     * out the other devices.
+     */
+    public function changePassword(ChangePasswordRequest $request): UserResource
+    {
+        $user = $request->user();
+        $user->update(['password' => $request->validated('password'), 'must_change_password' => false]);
+        $user->tokens()->whereKeyNot($user->currentAccessToken()->getKey())->delete();
+
+        return new UserResource($user->load('projects:id,name'));
     }
 
     /**

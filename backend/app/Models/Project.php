@@ -2,122 +2,131 @@
 
 namespace App\Models;
 
-use App\Enums\FileCategory;
 use App\Enums\ProjectStatus;
-use App\Enums\UserRole;
-use Database\Factories\ProjectFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
+use App\Enums\ProjectType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['name', 'address', 'description', 'status', 'created_by'])]
 class Project extends Model
 {
-    /** @use HasFactory<ProjectFactory> */
     use HasFactory;
+
+    /** Stages a new project starts with (Uzbek: stage names are project data). */
+    public const DEFAULT_STAGES = [
+        'Loyihalash va arxitektura',
+        'Poydevor',
+        'Devorlar va karkas',
+        'Tom yopish',
+        'Muhandislik tarmoqlari',
+        'Pardozlash ishlari',
+        'Obodonlashtirish va topshirish',
+    ];
+
+    /** Column defaults, so new models have them before a refresh. */
+    protected $attributes = ['currency' => 'UZS'];
+
+    protected $fillable = ['name', 'type', 'status', 'address', 'area', 'currency', 'description', 'starts_on', 'handover_on', 'manager_id'];
+
+    protected function casts(): array
+    {
+        return [
+            'type' => ProjectType::class,
+            'status' => ProjectStatus::class,
+            'area' => 'float',
+            'starts_on' => 'date',
+            'handover_on' => 'date',
+        ];
+    }
 
     protected static function booted(): void
     {
-        static::deleted(function (Project $project) {
-            Storage::disk('local')->deleteDirectory($project->storageDirectory());
-        });
+        // Every stored file of a project lives under projects/{id}/.
+        static::deleted(fn (Project $project) => Storage::deleteDirectory($project->storageDir()));
     }
 
-    /**
-     * @return array<string, string>
-     */
-    protected function casts(): array
+    public function storageDir(): string
     {
-        return ['status' => ProjectStatus::class];
+        return 'projects/'.$this->id;
     }
 
-    /** @return BelongsToMany<User, $this> */
-    public function foremen(): BelongsToMany
+    /** @param Builder<Project> $query */
+    public function scopeVisibleTo(Builder $query, User $user): void
     {
-        return $this->belongsToMany(User::class)->withTimestamps()->orderBy('name');
+        if (! $user->isManager()) {
+            $query->whereHas('clients', fn (Builder $q) => $q->whereKey($user->id));
+        }
     }
 
-    /** @return HasMany<ProjectFile, $this> */
+    public function manager(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'manager_id');
+    }
+
+    public function clients(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class);
+    }
+
+    public function stages(): HasMany
+    {
+        return $this->hasMany(Stage::class)->orderBy('position')->orderBy('id');
+    }
+
+    public function estimateLines(): HasMany
+    {
+        return $this->hasMany(EstimateLine::class);
+    }
+
+    public function estimateVersions(): HasMany
+    {
+        return $this->hasMany(EstimateVersion::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
+    }
+
     public function files(): HasMany
     {
         return $this->hasMany(ProjectFile::class);
     }
 
-    /** @return BelongsTo<User, $this> */
-    public function creator(): BelongsTo
+    public function updates(): HasMany
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->hasMany(ProjectUpdate::class);
     }
 
-    public function isAssigned(User $user): bool
+    public function cameras(): HasMany
     {
-        return $this->foremen()->whereKey($user->getKey())->exists();
+        return $this->hasMany(Camera::class)->orderBy('position')->orderBy('id');
     }
 
-    /**
-     * Sets a `cover` relation on each project: its newest render image
-     * (or null). Two queries for the whole page instead of one per card.
-     *
-     * @param  Collection<int, Project>  $projects
-     */
-    public static function loadCovers(Collection $projects): void
+    /** Overall progress: the average of the stages, as the client sees it. */
+    public function progress(): int
     {
-        if ($projects->isEmpty()) {
-            return;
-        }
+        $stages = $this->relationLoaded('stages') ? $this->stages : $this->stages()->get();
 
-        $coverIds = ProjectFileVersion::query()
-            ->join('project_files', 'project_files.id', '=', 'project_file_versions.project_file_id')
-            ->whereIn('project_files.project_id', $projects->pluck('id'))
-            ->where('project_files.category', FileCategory::Render->value)
-            ->whereIn('project_file_versions.mime', ProjectFileVersion::IMAGE_MIMES)
-            ->groupBy('project_files.project_id')
-            ->selectRaw('project_files.project_id as project_id, max(project_file_versions.id) as version_id')
-            ->pluck('version_id', 'project_id');
-
-        $versions = ProjectFileVersion::query()->findMany($coverIds->values())->keyBy('id');
-
-        foreach ($projects as $project) {
-            $project->setRelation('cover', $versions->get($coverIds->get($project->id)));
-        }
+        return $stages->isEmpty() ? 0 : (int) round($stages->avg('progress'));
     }
 
-    public function storageDirectory(): string
+    /** The stage in progress; else the first unfinished one; else the last. */
+    public function currentStage(): ?Stage
     {
-        return 'projects/'.$this->getKey();
-    }
+        $stages = $this->relationLoaded('stages') ? $this->stages : $this->stages()->get();
 
-    /**
-     * Admins see every project; foremen only the ones they are assigned to.
-     *
-     * @param  Builder<Project>  $query
-     */
-    public function scopeVisibleTo(Builder $query, User $user): void
-    {
-        if ($user->role !== UserRole::Admin) {
-            $query->whereHas('foremen', fn (Builder $q) => $q->whereKey($user->getKey()));
-        }
-    }
-
-    /**
-     * @param  Builder<Project>  $query
-     */
-    public function scopeSearch(Builder $query, ?string $term): void
-    {
-        $term = trim((string) $term);
-
-        if ($term === '') {
-            return;
-        }
-
-        $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
-
-        $query->where(fn (Builder $q) => $q->where('name', 'like', $like)->orWhere('address', 'like', $like));
+        return $stages->first(fn (Stage $s) => $s->progress > 0 && $s->progress < 100)
+            ?? $stages->first(fn (Stage $s) => $s->progress < 100)
+            ?? $stages->last();
     }
 }

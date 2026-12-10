@@ -2,14 +2,19 @@
 
 namespace App\Enums;
 
-/**
- * Kinds of project documents: renders, structural drawings,
- * engineering schemas (electrical, plumbing, HVAC) and anything else.
- */
 enum FileCategory: string
 {
     case Render = 'render';
-    case Structure = 'structure';
-    case Schema = 'schema';
-    case Other = 'other';
+
+    case Plan = 'plan';
+
+    case Size = 'size';
+
+    case Doc = 'doc';
+
+    /** @return list<string> */
+    public static function values(): array
+    {
+        return array_column(self::cases(), 'value');
+    }
 }

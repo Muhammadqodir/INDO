@@ -4,8 +4,11 @@ namespace App\Enums;
 
 enum UserRole: string
 {
-    case Admin = 'admin';
-    case Foreman = 'foreman';
+    /** Runs everything: projects, people, finance, cameras, EZVIZ keys. */
+    case Manager = 'manager';
+
+    /** Sees only the projects they are added to; hidden items are filtered out. */
+    case Client = 'client';
 
     /** @return list<string> */
     public static function values(): array

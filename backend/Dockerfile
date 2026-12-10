@@ -1,5 +1,5 @@
-# INDO API — Laravel on PHP 8.4 + Apache. Built by Coolify from backend/.
-# Persistent data (SQLite database + uploaded project files) lives in
+# INDO API — Laravel on PHP 8.4 + Apache. Built from backend/.
+# Persistent data (SQLite database) lives in
 # /var/www/html/storage — mount a volume there.
 
 FROM composer:2 AS vendor

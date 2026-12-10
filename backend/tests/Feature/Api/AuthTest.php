@@ -13,12 +13,12 @@ class AuthTest extends TestCase
 
     public function test_user_can_log_in_with_login_and_password(): void
     {
-        $user = User::factory()->foreman()->create(['login' => 'aziz']);
+        $user = User::factory()->client()->create(['login' => 'aziz']);
 
         $this->postJson('/api/v1/auth/login', ['login' => ' Aziz ', 'password' => 'password'])
             ->assertOk()
             ->assertJsonStructure(['token', 'token_type', 'user' => ['id', 'name', 'login', 'role', 'is_active']])
-            ->assertJsonPath('user.role', 'foreman');
+            ->assertJsonPath('user.role', 'client');
 
         $this->assertNotNull($user->fresh()->last_login_at);
         $this->assertCount(1, $user->tokens);

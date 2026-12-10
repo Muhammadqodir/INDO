@@ -14,7 +14,7 @@ class LabUser {
 
   String get name => '${raw['name'] ?? ''}';
   String get login => '${raw['login'] ?? ''}';
-  bool get isAdmin => raw['role'] == 'admin';
+  bool get isManager => raw['role'] == 'manager';
 }
 
 class EzvizSettings {
@@ -82,10 +82,10 @@ class LabController extends ChangeNotifier {
     });
     final u = LabUser((json['user'] as Map).cast<String, dynamic>());
     api.token = json['token'] as String;
-    if (!u.isAdmin) {
+    if (!u.isManager) {
       await api.post('/auth/logout').catchError((_) => <String, dynamic>{});
       api.token = null;
-      throw EzvizException('403', 'Camera Lab is for administrators only.');
+      throw EzvizException('403', 'Camera Lab is for INDO managers only.');
     }
     user = u;
     await _prefs.setString('session_token', api.token!);

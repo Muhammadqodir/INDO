@@ -210,7 +210,7 @@ class ServerApi {
       onUnauthorized?.call();
       throw EzvizException('401', 'Session expired — sign in again.');
     }
-    if (status == 403) throw EzvizException('403', 'Only administrators can manage cameras.');
+    if (status == 403) throw EzvizException('403', 'Only managers can manage cameras.');
     if (ezvizCode != null) throw EzvizException(ezvizCode, message ?? 'EZVIZ error');
     final errors = json['errors'];
     if (errors is Map && errors.isNotEmpty) {

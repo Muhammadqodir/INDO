@@ -17,7 +17,9 @@ class UpdateCameraRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:50'],
+            'name' => ['required_without_all:project_id,position', 'string', 'max:50'],
+            'project_id' => ['nullable', 'integer', 'exists:projects,id'],
+            'position' => ['sometimes', 'integer', 'min:0'],
         ];
     }
 

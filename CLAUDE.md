@@ -4,138 +4,125 @@ INDO is a platform that automates management of **property development**
 (apartments, houses, offices) — from architectural design to ready / keys in hand.
 "Development" in this project means real-estate construction, not software.
 
-The repo holds the coming soon page (https://indo.uz), the Laravel API (`backend/`),
-the Flutter app (`app/`) and Camera Lab (`camera_lab/`), a standalone EZVIZ camera test tool.
+The repo was reset on 2026-12-09 and rebuilt from the approved mobile design: a Laravel API and
+one Flutter app for two roles. The old website and app are in git history before the reset.
 
 ## Files
 
-- `index.html` — single-file coming soon page (inline CSS/JS, no build step).
-- `backend/` — Laravel 13 REST API (PHP 8.4), Sanctum bearer tokens. See "Backend".
-- `app/` — Flutter app (iOS, Android, web). See "App".
-- `camera_lab/` — standalone Flutter tool (macOS, iOS, Android, web) for testing the EZVIZ site
-  cameras (CS-H7c dual lens) before the camera feature lands in INDO. See "Camera Lab".
-- `assets/logo*.svg`, `assets/mark*.svg`, `favicon.svg` — black & white logo.
-  The O is half outlined, half solid: "from blueprint to built". Keep logo B/W.
+- `backend/` — Laravel 13 REST API (PHP 8.4), Sanctum bearer tokens.
+- `app/` — the INDO Flutter app (iOS, Android, web, macOS) for clients and managers.
+- `camera_lab/` — Flutter tool for testing the EZVIZ site cameras (CS-H7c dual lens); managers only.
 
 ## Languages
 
-The page is trilingual: **Uzbek (default)**, Russian, English.
-- Default markup in `index.html` is Uzbek; all strings live in the `I18N` object in the
-  inline script. Any copy change must be made in all three languages (and in the Uzbek markup).
-- Choice is saved in `localStorage` (`indo-lang`); `?lang=uz|ru|en` forces a language.
-- Uzbek uses the ‘ (U+2018) letter apostrophe, e.g. o‘, g‘.
-- Keep pipeline stage names short — they must fit five across at 375px width.
-  Uzbek stages: Dizayn · Tasdiq · Qurilish · Pardoz · Tayyor.
+Uzbek (default), Russian, English. Uzbek uses the ‘ (U+2018) letter apostrophe, e.g. o‘, g‘.
 
 ## Roles
 
-Two roles: `admin` and `foreman` (prorab). Accounts are created by an admin; people sign in
-with **login + password** (no email).
-- Admin: manages users and projects (obyektlar), uploads project files, assigns foremen
-  (or creates a new one right from the assignment sheet).
-- Foreman: read-only — sees only projects they are assigned to, with files and version history.
+- **Manager** (`manager`) — runs everything: projects, stages and news, files, smeta, payments,
+  expenses, cameras, people. Passes the `manage` and `cameras` gates.
+- **Client** (`client`) — sees only projects they are attached to (`project_user`), read-only:
+  home, files (except hidden ones), finance (except hidden expenses), stages and news, cameras.
+- Users sign in with **login + password** (no email). Managers create users with a temporary
+  password (`must_change_password`): the app forces a change at first sign-in. No SMS, no self-signup.
+  The first manager is seeded from `ADMIN_LOGIN` / `ADMIN_PASSWORD` in `.env` (`php artisan db:seed`).
 
 ## Backend (`backend/`)
 
-- API is versioned under `/api/v1`: `auth/login`, `auth/me`, `auth/logout`, `users` (apiResource),
-  `projects` (apiResource; foremen get only assigned ones), `PUT projects/{p}/foremen`,
-  `projects/{p}/files` (apiResource, scoped), `POST projects/{p}/files/{f}/versions`,
-  `GET downloads/{version}` (signed, expiring link — no bearer token; used by `<img>`/browser).
-- Project = stage (`design → approval → construction → finishing → ready`), address, foremen.
-  `GET projects` adds `meta.stage_counts` (per stage, honours search, ignores the status filter).
-  ProjectFile = category (`render`, `structure`, `schema`, `other`) + numbered versions; each upload
-  is a new `ProjectFileVersion`, nothing is overwritten. Access rules live in `ProjectPolicy`.
-- Files are stored on the `local` disk under `storage/app/private/projects/{project}/{file}/`.
-  Upload limit: `UPLOAD_MAX_KB` (`config/indo.php`) and `docker/php.ini` — keep them in sync.
-- Layout: `app/Enums/UserRole`, `Http/Controllers/Api/V1`, `Http/Requests` (validation),
-  `Http/Resources` (JSON shape), `Policies` (authorization). Keep controllers thin.
-- Responses follow `Accept-Language` (uz default, ru, en). Our strings live in
-  `lang/{en,ru,uz_Latn}/messages.php`, `fields.php`, `roles.php`; the rest comes from laravel-lang.
-- First admin is seeded from `ADMIN_LOGIN` / `ADMIN_PASSWORD` in `.env` (`php artisan db:seed`).
+- API under `/api/v1`. Responses follow `Accept-Language` (uz default, ru, en). Our strings live in
+  `lang/{en,ru,uz_Latn}/messages.php`, `fields.php`, `roles.php`, `notifications.php`.
+- Layout: `app/Enums`, `Http/Controllers/Api/V1` (thin), `Http/Requests` (validation, `ApiRequest`
+  base), `Http/Resources` (JSON shape, `withoutWrapping`), `Services` (`ProjectFinance`,
+  `EstimateService`, `Notifier`, `Ezviz/EzvizClient`), `Support/Media` (signed file URLs).
+- Gates (`AppServiceProvider`): `manage`, `view-project` (manager, or client of the project),
+  `cameras`, `watch-camera` (manager, or client of the camera's project).
+- Data: `projects` → `stages` (progress 0–100; project progress = average) → `estimate_lines`
+  (smeta, soft-deleted, stable ids) with `estimate_versions` (JSON snapshot per save: v1, v2…);
+  `payments` (planned → paid, receipt), `expenses` (qty × price, receipt photo, `visible_to_client`),
+  `project_files` → `file_versions` (`is_hidden`), `project_updates` (news + photos + progress change),
+  `cameras` (EZVIZ serial ↔ project) → `camera_snapshots`. Money is integer so‘m.
+- Files are on the local disk under `storage/app/private/projects/{id}`; the API returns
+  temporary signed `media/{kind}/{id}` URLs (6 h), so images work without the bearer token.
+- Client notifications are Laravel database notifications (`ProjectEvent`), rendered in the reader's
+  language at read time: news, stage progress, new file version, payment due / received, expense,
+  camera offline. No push yet.
+- Scheduler (`routes/console.php`, `INDO_TIMEZONE`, default Asia/Tashkent) — the server must run
+  `php artisan schedule:work` (or cron `schedule:run`): `indo:camera-status` every 10 min,
+  `indo:camera-snapshots` daily 12:00 (kept 30 days), `indo:payment-reminders` daily 09:00.
 - Local DB is SQLite. Run: `php artisan serve`; test: `php artisan test`; style: `vendor/bin/pint`.
-  Local seed adds demo foreman `prorab` / `password` and two projects.
+  Demo data: `php artisan db:seed --class=DemoSeeder` (refuses in production; managers `dilshod`,
+  `sevara`, clients `aziz` and others, password `DEMO_PASSWORD`). Use `migrate`, not `migrate:fresh`,
+  on a DB that holds EZVIZ keys.
+- `Dockerfile` (PHP 8.4 + Apache): data lives in `/var/www/html/storage` (mount a volume); the
+  container migrates and ensures the admin on every start. CORS always allows `https://camera.indo.uz`.
+
+## Cameras (EZVIZ)
+
+- The API holds the EZVIZ AppKey/AppSecret. Managers enter them once in the app (Kameralar → EZVIZ
+  keys) → `PUT ezviz/settings` verifies them with EZVIZ and stores them encrypted in `settings`
+  (`EZVIZ_APP_KEY` / `EZVIZ_APP_SECRET` / `EZVIZ_REGION` env is a fallback). An AppKey only exists in
+  its account's region (`EzvizClient::REGIONS`; elsewhere EZVIZ says 10017): auto-detected or picked.
+  The secret is never returned. Never commit keys or camera verification codes.
+- Routes: `ezviz/settings`, `cameras` (apiResource keyed by serial; EZVIZ's raw fields + `project_id`,
+  `indo_name`), `projects/{id}/cameras`, `cameras/{serial}/live|capture|snapshots|ptz|encryption`,
+  `cameras/player-token`. EZVIZ errors come back as `{message, ezviz_code}` (20007 offline, 20013 bound
+  to another account).
+- Cameras stream **H.265**: live URLs need `supportH265=1`. Native plays cloud HLS with media_kit (mpv);
+  web uses EZVIZ's EZUIKit (`web/ezviz_player.js`) on `ezopen://open.ezviz.com/{serial}/{channel}[.hd].live`,
+  which needs the **account-wide** player token. So web clients only get it when
+  `INDO_SHARE_PLAYER_TOKEN=true`; otherwise the app shows a fresh snapshot every 15 s in the browser.
+- A reset doesn't unbind a camera from another EZVIZ account; Wi-Fi setup needs EZVIZ's phone app.
 
 ## App (`app/`)
 
-- Riverpod 3 (state), go_router (routing + auth redirects), Dio (HTTP), flutter_secure_storage (token).
-- Feature-first: `lib/features/<feature>/{data,domain,application,presentation}`; shared code in `lib/core`.
-  Tabs: Projects, People (admin only), More. Project and file detail pages are nested routes
-  (`/projects/:id`, `/projects/:id/files/:fileId`) inside the shell with their own app bar; admin mutations go through `projectActionsProvider`.
-- Design language "from blueprint to built" (UI kit in `lib/core/ui`, tokens in `app_colors.dart`):
-  white sheet, ink black (the logo), concrete greys, `blueprint` grid line, and one hi-vis `signal`
-  colour used only for the current stage / current version. Display face Barlow Semi Condensed
-  (`displaySmall`, `headline*`, `titleLarge`) for names and titles; body is SF Pro / Inter.
-  Stage = `StageMark` (ring filling clockwise like the logo's O: dashed → ¼ → ½ → ¾ → solid),
-  `StagePipeline`, `StageOverview` (counts + filter), `StageChip` in `project_widgets.dart`.
-  Projects still on paper get dashed outlines (`DashedOutline`, `AppCard(dashed:)`); missing renders
-  show `BlueprintGrid` (`widgets/drafting.dart`). Lists are hairline `ListSection`/`ListRow`
-  (`widgets/list_section.dart`), not boxed cards. Build screens from these; don't hardcode colors.
-- Native feel (`lib/core/ui/motion.dart`): use `Motion` durations/curves, `Haptics` only for meaningful
-  moments (selection changes, results — never every tap), `FadeSlideIn` for content appearing,
-  `AppSpinner`/`LoadingBlock` (iOS spinner on Apple) and `SkeletonPulse`/`SkeletonBox` placeholders
-  (`widgets/skeleton.dart`) instead of bare spinners for page loads. Respect reduce-motion.
-- Feedback: `showToast(context, msg, type: ToastType.error)` (`widgets/toast.dart`, top on phones,
-  bottom-right when wide); `showConfirmDialog` is a Cupertino alert on iOS. Tab pages pass `title` to
-  `AppPage` (large title that collapses into a frosted bar; native pull-to-refresh); bars and the
-  bottom action are translucent (`FrostedBar`) with content scrolling beneath.
-- Fonts: SF Pro (system) in the iOS/macOS app, Inter (google_fonts) on web and Android.
-- Strings: `lib/l10n/app_{uz,ru,en}.arb` → `flutter gen-l10n`. Every string goes in all three.
-- Adaptive layout (`lib/core/ui/breakpoints.dart`): compact < 700 (phone: top bar + bottom tabs),
-  medium 700–1099 (iPad portrait: side rail), expanded ≥ 1100 (desktop / iPad landscape: sidebar,
-  project grid, two-column project and file pages). Width comes from `MediaQuery`; `AppPage` centres
-  content using its own constraints. Open forms with `showAppSheet` (bottom sheet on phones, dialog
-  when wide). On wide screens primary actions sit in the header / app bar, not pinned at the bottom.
-  Detail routes live inside the shell, so the navigation stays visible.
-- Release builds: bundle id / applicationId `uz.indo.app`. Android signs with `android/key.properties`
-  (gitignored; keystore kept outside the repo, debug fallback without it). iOS:
-  `flutter build ios --release --config-only --dart-define=API_BASE_URL=https://api.indo.uz`, then
-  `xcodebuild … archive` and `xcodebuild -exportArchive -exportOptionsPlist ios/export/ExportOptions.plist`
-  with `-allowProvisioningUpdates` and the App Store Connect API key (team ZFW7ZSJ2AX);
-  bump the build number in `pubspec.yaml` for every TestFlight upload. App icon:
-  `assets/icon/` → `dart run flutter_launcher_icons`.
-- API host: `--dart-define=API_BASE_URL=https://…` (defaults to localhost:8000; 10.0.2.2 on Android emulator).
-- Check: `flutter analyze` and `flutter test`. `.claude/launch.json` serves the API and a web build.
-
-## Camera Lab (`camera_lab/`)
-
-- Sign-in with INDO **admin** accounts (`auth/login`); everything goes through the API, which holds the
-  EZVIZ AppKey/AppSecret. Admins enter the keys once in the app (EZVIZ keys) → `PUT ezviz/settings`
-  verifies them with EZVIZ and stores them encrypted in the `settings` table (`EZVIZ_APP_KEY` /
-  `EZVIZ_APP_SECRET` / `EZVIZ_REGION` env is a fallback). An AppKey only exists in its account's region
-  (`EzvizClient::REGIONS`; elsewhere EZVIZ says 10017): the region is auto-detected or picked in the sheet. The secret is never returned. Never commit keys or camera
-  verification codes.
-- API (`can:cameras` gate = admins): `ezviz/settings` (GET/PUT/DELETE), `cameras` (apiResource keyed by
-  serial; EZVIZ's raw fields), `cameras/{serial}/live|capture|ptz|encryption`, `cameras/player-token`.
-  `App\Services\Ezviz\EzvizClient` caches the EZVIZ token and calls the `areaDomain` it returns; EZVIZ
-  errors come back as `{message, ezviz_code}` (e.g. 20007 offline, 20013 bound to another account).
-- Cameras stream **H.265**: live URLs need `supportH265=1` (otherwise a Chinese "not H264" placeholder).
-  Native plays cloud HLS with media_kit (mpv) — AVPlayer can't decode H.265 in MPEG-TS. Web uses EZVIZ's
-  EZUIKit player (`web/ezviz_player.js`, needs the player token) on
-  `ezopen://open.ezviz.com/{serial}/{channel}[.hd].live`. `lib/live/live_video*.dart` picks per platform.
-- `--dart-define=API_BASE_URL=…` (default https://api.indo.uz). A reset doesn't unbind a camera from
-  another EZVIZ account; Wi-Fi setup needs EZVIZ's phone SDK, not the HTTP API.
+- Flutter 3.47, Riverpod 3 (`ProviderScope(retry: null)`: screens show errors with retry),
+  go_router (`app/router.dart`, `StatefulShellRoute` per role), dio (`core/api.dart`),
+  lucide icons, Inter (google_fonts 8 — 9 needs the new material_ui package).
+- `--dart-define=API_BASE_URL=…` (default https://api.indo.uz; locally `http://localhost:8000`, Android
+  emulator `http://10.0.2.2:8000`), optional `SUPPORT_URL` (help link on the profile).
+- Strings: `lib/l10n/app_{uz,ru,en}.arb` (uz is the template; `flutter gen-l10n`, class `L`).
+- Structure: `core/` (API, models, providers in `data.dart`, session/auth, formatting, file picking),
+  `ui/` (tokens, theme, `AppPage`, shared widgets), `features/<area>/`, `app/` (router, shell).
+- `AppPage` is every screen: large 32/700 title, fixed app bar that is transparent at the top; its blurred
+  background, hairline and centered title fade in with the scroll position. Bar actions are icon-only circles
+  (`NavIcon`, `NavBack`, `NavClose`; confirm = `NavIcon(primary: true)`), also in sheet headers (`SheetHeader`: × · title · ✓).
+  Taps never ripple (`NoSplash`): use `Pressable` (`ui/pressable.dart`) — slight scale + light tint while held.
+  Sheets: `showAppSheet` (radius 22, grab handle); form sheets use `SheetForm(header: SheetHeader(…), children: …)`,
+  which pins the header and scrolls the rest (don't also pass `scrollable: true`). Transitions (`ui/transitions.dart`): Cupertino push on iOS/macOS,
+  slide + fade elsewhere, forms (`fullscreenDialog`) rise from the bottom, tabs fade through (`TabSwitcher`).
+  Below 1000 px wide: bottom tabs; wider: sidebar (`app/shell.dart`).
+- Client tabs: Asosiy, Fayllar, Moliya, Bosqichlar, Kamera (+ project switcher, notifications,
+  profile). Manager tabs: Loyihalar, Kameralar, "+" quick add, Odamlar, Profil; each project has a hub
+  with stages/progress, finance (smeta editor → new version, payments, expenses with receipt), files
+  (upload, new version, hide), cameras, settings.
+- Multipart booleans must be sent as 1/0 (`flag()`); updates with files use POST + `_method=PUT`.
 
 ## Deployment
 
-Everything runs on the INDO server via **Coolify** (not GitHub Pages), project `INDO`, built from
-`main` of github.com/Muhammadqodir/INDO. Dashboard: https://panel.indo.uz.
+The API runs at **https://api.indo.uz** on the VPS `45.13.233.214` (Ubuntu 24.04), deployed 2026-12-10
+with Docker Compose. No Coolify. SSH: `root@45.13.233.214` with key login. The Flutter web app and
+Camera Lab are not deployed yet.
 
-| Coolify app    | uuid                       | URL                 | Build                                  |
-|----------------|----------------------------|---------------------|----------------------------------------|
-| `indo-website` | `st6bqxapfklp7iaax7nbgghz` | https://indo.uz     | static, repo root (`.dockerignore` drops `backend/`, `app/`, `camera_lab/`) |
-| `indo-api`     | `95n9hpcv1syvndw2afkbiws3` | https://api.indo.uz | `backend/Dockerfile` (PHP 8.4 + Apache) |
-| `indo-app`     | `aynaxlff6zim3nl9yumxmc6p` | https://app.indo.uz | `app/Dockerfile` (Flutter 3.47 web → nginx) |
-| `indo-camera`  | `uol8trbozlio0easkbnpymqr` | https://camera.indo.uz | `camera_lab/Dockerfile` (Flutter 3.47 web → nginx) |
+- `/opt/indo` on the server holds `docker-compose.yml` and `Caddyfile` (copies of `deploy/` in the repo),
+  `backend/` (rsynced from the repo) and `.env` (server only, `chmod 600`, template `deploy/env.example`).
+- Services: `api` (image `indo-api:latest` built from `backend/Dockerfile`; migrates + ensures the admin on
+  start), `scheduler` (same image, `php artisan schedule:work` as www-data), `caddy` (Let's Encrypt HTTPS,
+  proxies `api.indo.uz` → `api:80`; the only service with public ports). All `restart: unless-stopped`.
+- Data: Docker volume `indo_storage` → `/var/www/html/storage` (SQLite + files). **Never** `docker compose down -v`
+  or remove that volume. `indo_caddy_data` holds the certificates.
+- Firewall: UFW allows only 22/tcp, 80/tcp, 443/tcp+udp. Before you change it, keep 22 allowed and test a
+  new SSH session before closing the old one.
+- DNS: `api.indo.uz`, `camera.indo.uz` and `indo.uz` all point at the VPS.
 
-- `www.indo.uz` redirects to `indo.uz`. HTTPS via Let's Encrypt (Traefik); `*.indo.uz` points at the server.
-- API data (SQLite DB + uploaded files) is in the persistent volume mounted at
-  `/var/www/html/storage`. The container migrates and ensures the admin (from `ADMIN_LOGIN` /
-  `ADMIN_PASSWORD` env) on every start. Env vars are set in Coolify, not in the repo.
-- Pushing to `main` does **not** auto-deploy. After pushing, redeploy an app with:
+Redeploy the backend (from the repo root on your machine):
 
-  ```bash
-  APP_UUID=<uuid> COOLIFY_TOKEN_FILE=/path/to/coolify-api-token ./scripts/deploy.sh
-  ```
+```bash
+rsync -az --delete --exclude-from=backend/.dockerignore --exclude=.dockerignore backend/ root@45.13.233.214:/opt/indo/backend/
+rsync -az deploy/docker-compose.yml deploy/Caddyfile root@45.13.233.214:/opt/indo/
+ssh root@45.13.233.214 'cd /opt/indo && docker compose build api && docker compose up -d && docker image prune -f'
+```
 
-  (`APP_UUID` defaults to the website) or press Redeploy in the Coolify UI.
-- Never commit server passwords, the Coolify API token or production env values.
+Check: `curl https://api.indo.uz/up`; logs: `docker compose logs -f api scheduler` (in `/opt/indo`);
+artisan: `docker compose exec api php artisan …`. Back up by copying the `indo_storage` volume.
+Env vars belong on the server, never in the repo; never commit server passwords, tokens or
+production env values.

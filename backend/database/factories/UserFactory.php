@@ -24,21 +24,21 @@ class UserFactory extends Factory
             'name' => fake()->name(),
             'login' => fake()->unique()->userName(),
             'phone' => '+998'.fake()->numerify('#########'),
-            'role' => UserRole::Foreman,
+            'role' => UserRole::Client,
             'is_active' => true,
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
         ];
     }
 
-    public function admin(): static
+    public function manager(): static
     {
-        return $this->state(fn () => ['role' => UserRole::Admin]);
+        return $this->state(fn () => ['role' => UserRole::Manager]);
     }
 
-    public function foreman(): static
+    public function client(): static
     {
-        return $this->state(fn () => ['role' => UserRole::Foreman]);
+        return $this->state(fn () => ['role' => UserRole::Client]);
     }
 
     public function inactive(): static

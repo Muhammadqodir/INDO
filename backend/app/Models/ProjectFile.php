@@ -3,84 +3,52 @@
 namespace App\Models;
 
 use App\Enums\FileCategory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
-#[Fillable(['project_id', 'category', 'name', 'created_by'])]
 class ProjectFile extends Model
 {
+    /** Column defaults, so new models have them before a refresh. */
+    protected $attributes = ['is_hidden' => false];
+
+    protected $fillable = ['project_id', 'category', 'title', 'is_hidden', 'created_by'];
+
+    protected function casts(): array
+    {
+        return ['category' => FileCategory::class, 'is_hidden' => 'boolean'];
+    }
+
     protected static function booted(): void
     {
-        static::deleted(function (ProjectFile $file) {
-            Storage::disk('local')->deleteDirectory($file->storageDirectory());
+        static::deleting(function (ProjectFile $file) {
+            Storage::delete($file->versions()->pluck('path')->all());
         });
     }
 
-    /**
-     * @return array<string, string>
-     */
-    protected function casts(): array
+    /** @param Builder<ProjectFile> $query */
+    public function scopeVisibleTo(Builder $query, User $user): void
     {
-        return ['category' => FileCategory::class];
+        if (! $user->isManager()) {
+            $query->where('is_hidden', false);
+        }
     }
 
-    /** @return BelongsTo<Project, $this> */
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
     }
 
-    /** @return HasMany<ProjectFileVersion, $this> */
     public function versions(): HasMany
     {
-        return $this->hasMany(ProjectFileVersion::class)->orderByDesc('version');
+        return $this->hasMany(FileVersion::class)->orderByDesc('number');
     }
 
-    /** @return HasOne<ProjectFileVersion, $this> */
     public function latestVersion(): HasOne
     {
-        return $this->hasOne(ProjectFileVersion::class)->ofMany('version', 'max');
-    }
-
-    public function storageDirectory(): string
-    {
-        return 'projects/'.$this->project_id.'/'.$this->getKey();
-    }
-
-    /**
-     * Stores an upload as the next version of this file.
-     */
-    public function addVersion(UploadedFile $upload, User $uploader, ?string $note = null): ProjectFileVersion
-    {
-        return DB::transaction(function () use ($upload, $uploader, $note) {
-            $number = (int) $this->versions()->lockForUpdate()->max('version') + 1;
-            $extension = strtolower($upload->getClientOriginalExtension() ?: $upload->extension() ?: 'bin');
-            $path = $upload->storeAs(
-                $this->storageDirectory(),
-                'v'.$number.'-'.Str::random(12).'.'.$extension,
-                'local',
-            );
-
-            $version = $this->versions()->create([
-                'version' => $number,
-                'path' => $path,
-                'original_name' => Str::limit($upload->getClientOriginalName(), 250, ''),
-                'mime' => $upload->getMimeType(),
-                'size' => $upload->getSize(),
-                'note' => $note,
-                'uploaded_by' => $uploader->getKey(),
-            ]);
-
-            $this->touch();
-
-            return $version;
-        });
+        return $this->hasOne(FileVersion::class)->latestOfMany('number');
     }
 }

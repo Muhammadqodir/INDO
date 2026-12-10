@@ -6,14 +6,13 @@ use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'login', 'phone', 'role', 'is_active', 'password'])]
+#[Fillable(['name', 'login', 'phone', 'role', 'is_active', 'password', 'must_change_password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -28,24 +27,26 @@ class User extends Authenticatable
         return [
             'role' => UserRole::class,
             'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
             'last_login_at' => 'datetime',
             'password' => 'hashed',
         ];
     }
 
-    /**
-     * Projects this foreman (prorab) is assigned to.
-     *
-     * @return BelongsToMany<Project, $this>
-     */
-    public function assignedProjects(): BelongsToMany
+    /** Projects a client has been given access to. */
+    public function projects(): BelongsToMany
     {
-        return $this->belongsToMany(Project::class)->withTimestamps();
+        return $this->belongsToMany(Project::class);
     }
 
-    public function isForeman(): bool
+    public function isManager(): bool
     {
-        return $this->role === UserRole::Foreman;
+        return $this->role === UserRole::Manager;
+    }
+
+    public function isClient(): bool
+    {
+        return $this->role === UserRole::Client;
     }
 
     public function hasRole(UserRole ...$roles): bool
@@ -53,30 +54,13 @@ class User extends Authenticatable
         return in_array($this->role, $roles, true);
     }
 
-    public function isAdmin(): bool
+    public function canSeeProject(Project|int $project): bool
     {
-        return $this->role === UserRole::Admin;
-    }
-
-    /**
-     * Free-text search over name, login and phone.
-     *
-     * @param  Builder<User>  $query
-     */
-    public function scopeSearch(Builder $query, ?string $term): void
-    {
-        $term = trim((string) $term);
-
-        if ($term === '') {
-            return;
+        if ($this->isManager()) {
+            return true;
         }
+        $id = $project instanceof Project ? $project->id : $project;
 
-        $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
-
-        $query->where(function (Builder $q) use ($like) {
-            $q->where('name', 'like', $like)
-                ->orWhere('login', 'like', $like)
-                ->orWhere('phone', 'like', $like);
-        });
+        return $this->projects()->whereKey($id)->exists();
     }
 }

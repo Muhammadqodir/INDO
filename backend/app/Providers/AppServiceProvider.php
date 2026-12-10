@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\Camera;
+use App\Models\Project;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -24,9 +26,17 @@ class AppServiceProvider extends ServiceProvider
         Model::shouldBeStrict(! $this->app->isProduction());
         JsonResource::withoutWrapping();
 
-        // EZVIZ site cameras: admins only until owners get access per project.
         Route::pattern('serial', '[A-Za-z0-9]+');
-        Gate::define('cameras', fn (User $user) => $user->isAdmin());
+
+        // Managers run everything; clients only see their own projects.
+        Gate::define('manage', fn (User $user) => $user->isManager());
+        Gate::define('view-project', fn (User $user, Project $project) => $user->canSeeProject($project));
+        // EZVIZ keys and camera management.
+        Gate::define('cameras', fn (User $user) => $user->isManager());
+        // Live video, captures and snapshots: managers, or clients of the camera's project.
+        Gate::define('watch-camera', fn (User $user, string $serial) => $user->isManager()
+            || Camera::query()->where('serial', strtoupper($serial))
+                ->whereHas('project.clients', fn ($q) => $q->whereKey($user->id))->exists());
 
         RateLimiter::for('login', function (Request $request) {
             $login = mb_strtolower((string) $request->input('login'));

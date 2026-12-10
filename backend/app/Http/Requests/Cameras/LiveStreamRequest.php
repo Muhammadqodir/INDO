@@ -8,7 +8,7 @@ class LiveStreamRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can('cameras');
+        return $this->user()->can('watch-camera', (string) $this->route('serial'));
     }
 
     /**

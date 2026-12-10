@@ -18,14 +18,14 @@ class CameraTest extends TestCase
 
     private const AREA = 'https://iusopen.ezvizlife.com';
 
-    private User $admin;
+    private User $manager;
 
     protected function setUp(): void
     {
         parent::setUp();
 
         config(['indo.ezviz.app_key' => null, 'indo.ezviz.app_secret' => null]);
-        $this->admin = User::factory()->admin()->create();
+        $this->manager = User::factory()->manager()->create();
     }
 
     /**
@@ -55,7 +55,7 @@ class CameraTest extends TestCase
 
     public function test_admin_saves_keys_which_are_verified_encrypted_and_never_returned(): void
     {
-        Sanctum::actingAs($this->admin);
+        Sanctum::actingAs($this->manager);
         $this->fakeEzviz();
 
         $this->getJson('/api/v1/ezviz/settings')->assertOk()->assertJsonPath('configured', false);
@@ -82,9 +82,9 @@ class CameraTest extends TestCase
             ->assertJsonPath('app_key', 'good…dkey');
     }
 
-    public function test_foremen_cannot_reach_cameras_or_keys(): void
+    public function test_clients_cannot_manage_cameras_or_keys(): void
     {
-        Sanctum::actingAs(User::factory()->foreman()->create());
+        Sanctum::actingAs(User::factory()->client()->create());
         $this->fakeEzviz();
 
         $this->getJson('/api/v1/cameras')->assertForbidden();
@@ -100,7 +100,7 @@ class CameraTest extends TestCase
 
     public function test_cameras_need_keys_first(): void
     {
-        Sanctum::actingAs($this->admin);
+        Sanctum::actingAs($this->manager);
         $this->fakeEzviz();
 
         $this->getJson('/api/v1/cameras')
@@ -110,7 +110,7 @@ class CameraTest extends TestCase
 
     public function test_lists_cameras_through_area_domain_with_cached_token(): void
     {
-        Sanctum::actingAs($this->admin);
+        Sanctum::actingAs($this->manager);
         $this->configure();
         $this->fakeEzviz(['/api/lapp/device/list' => [
             'code' => '200', 'data' => [['deviceSerial' => 'BC0000001', 'deviceName' => 'Block A', 'status' => 1]],
@@ -127,7 +127,7 @@ class CameraTest extends TestCase
 
     public function test_adds_camera_keeps_code_and_tolerates_already_added(): void
     {
-        Sanctum::actingAs($this->admin);
+        Sanctum::actingAs($this->manager);
         $this->configure();
         $this->fakeEzviz(['/api/lapp/device/add' => ['code' => '20017', 'msg' => 'already added']]);
 
@@ -141,7 +141,7 @@ class CameraTest extends TestCase
 
     public function test_ezviz_errors_pass_through_with_their_code(): void
     {
-        Sanctum::actingAs($this->admin);
+        Sanctum::actingAs($this->manager);
         $this->configure();
         $this->fakeEzviz(['/api/lapp/device/add' => ['code' => '20013', 'msg' => 'The device has been added by another person.']]);
 
@@ -153,7 +153,7 @@ class CameraTest extends TestCase
 
     public function test_live_url_requests_h265(): void
     {
-        Sanctum::actingAs($this->admin);
+        Sanctum::actingAs($this->manager);
         $this->configure();
         $this->fakeEzviz(['/api/lapp/v2/live/address/get' => [
             'code' => '200', 'data' => ['url' => 'https://stream.example/live.m3u8', 'expireTime' => '2026-12-09 12:00:00'],
@@ -170,7 +170,7 @@ class CameraTest extends TestCase
 
     public function test_ptz_start_and_stop(): void
     {
-        Sanctum::actingAs($this->admin);
+        Sanctum::actingAs($this->manager);
         $this->configure();
         $this->fakeEzviz();
 
@@ -184,7 +184,7 @@ class CameraTest extends TestCase
 
     public function test_expired_token_is_refreshed_once(): void
     {
-        Sanctum::actingAs($this->admin);
+        Sanctum::actingAs($this->manager);
         $this->configure();
         $calls = 0;
         Http::fake(function (Request $request) use (&$calls) {
@@ -203,9 +203,9 @@ class CameraTest extends TestCase
         $this->assertSame(2, $calls);
     }
 
-    public function test_player_token_is_returned_to_admins(): void
+    public function test_player_token_is_returned_to_managers(): void
     {
-        Sanctum::actingAs($this->admin);
+        Sanctum::actingAs($this->manager);
         $this->configure();
         $this->fakeEzviz();
 
@@ -223,7 +223,7 @@ class CameraTest extends TestCase
 
     public function test_region_is_detected_when_the_key_only_exists_in_one(): void
     {
-        Sanctum::actingAs($this->admin);
+        Sanctum::actingAs($this->manager);
         $tokenHosts = [];
         Http::fake(function (Request $request) use (&$tokenHosts) {
             $host = parse_url($request->url(), PHP_URL_HOST);

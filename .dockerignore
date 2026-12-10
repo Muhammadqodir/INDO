@@ -1,9 +1,0 @@
-# The indo-website app (Coolify static build pack) serves the repo root.
-# Keep the API, app and camera lab sources out of that image.
-backend
-app
-camera_lab
-scripts
-.claude
-CLAUDE.md
-*.md

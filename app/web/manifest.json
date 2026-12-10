@@ -3,9 +3,9 @@
     "short_name": "INDO",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#FFFFFF",
-    "theme_color": "#FFFFFF",
-    "description": "INDO — qurilish loyihalarini boshqarish.",
+    "background_color": "#FAFAFA",
+    "theme_color": "#18181B",
+    "description": "INDO",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

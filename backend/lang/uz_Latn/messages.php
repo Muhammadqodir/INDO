@@ -3,26 +3,37 @@
 return [
     'auth' => [
         'failed' => 'Login yoki parol noto‘g‘ri.',
-        'inactive' => 'Hisobingiz o‘chirilgan. Administratorga murojaat qiling.',
+        'inactive' => 'Hisobingiz o‘chirilgan. Menejerga murojaat qiling.',
         'logged_out' => 'Tizimdan chiqdingiz.',
     ],
-    'users' => [
-        'cannot_delete_self' => 'O‘z hisobingizni o‘chira olmaysiz.',
-        'cannot_deactivate_self' => 'O‘z hisobingizni faolsizlantira olmaysiz.',
-        'cannot_change_own_role' => 'O‘z rolingizni o‘zgartira olmaysiz.',
-        'deleted' => 'Foydalanuvchi o‘chirildi.',
+    'cameras' => [
+        'deleted' => 'Kamera o‘chirildi.',
+        'web_live_unavailable' => 'Brauzerda jonli efir yopiq. Mobil ilovadan ko‘ring.',
+    ],
+    'ezviz' => [
+        'not_configured' => 'EZVIZ kalitlari kiritilmagan. Menejer AppKey va AppSecret qo‘shishi kerak.',
+        'unreachable' => 'EZVIZ bilan bog‘lanib bo‘lmadi. Keyinroq urinib ko‘ring.',
     ],
     'projects' => [
         'deleted' => 'Loyiha o‘chirildi.',
     ],
+    'stages' => [
+        'deleted' => 'Bosqich o‘chirildi.',
+    ],
+    'updates' => [
+        'deleted' => 'Yangilik o‘chirildi.',
+    ],
     'files' => [
         'deleted' => 'Fayl o‘chirildi.',
     ],
-    'cameras' => [
-        'deleted' => 'Kamera o‘chirildi.',
+    'payments' => [
+        'deleted' => 'To‘lov o‘chirildi.',
     ],
-    'ezviz' => [
-        'not_configured' => 'EZVIZ kalitlari kiritilmagan. Administrator AppKey va AppSecret qo‘shishi kerak.',
-        'unreachable' => 'EZVIZ bilan bog‘lanib bo‘lmadi. Keyinroq urinib ko‘ring.',
+    'expenses' => [
+        'deleted' => 'Xarajat o‘chirildi.',
+    ],
+    'users' => [
+        'deactivated' => 'Foydalanuvchi o‘chirildi.',
+        'not_yourself' => 'O‘zingizning hisobingizni bunday o‘zgartira olmaysiz.',
     ],
 ];

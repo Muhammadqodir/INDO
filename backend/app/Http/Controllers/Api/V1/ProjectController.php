@@ -2,115 +2,133 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\PaymentStatus;
 use App\Enums\ProjectStatus;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Projects\StoreProjectRequest;
-use App\Http\Requests\Projects\UpdateProjectRequest;
+use App\Http\Requests\Projects\SaveProjectRequest;
+use App\Http\Resources\PaymentResource;
+use App\Http\Resources\ProjectFileResource;
 use App\Http\Resources\ProjectResource;
+use App\Http\Resources\ProjectUpdateResource;
 use App\Models\Project;
+use App\Services\ProjectFinance;
+use App\Support\Media;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 
 class ProjectController extends Controller
 {
     /**
-     * GET /projects?search=&status=&per_page=
-     * Admins get every project, foremen only their own.
+     * Projects the user can see, with progress and payment share for the list.
+     * Filters: ?status=active|completed|<status>, ?q=name/client/address.
      */
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(Request $request): JsonResponse
     {
-        Gate::authorize('viewAny', Project::class);
-
-        $filters = $request->validate([
-            'search' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::enum(ProjectStatus::class)],
-            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
-        ]);
-
+        $user = $request->user();
         $projects = Project::query()
-            ->visibleTo($request->user())
-            ->search($filters['search'] ?? null)
-            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
-            ->with('foremen')
-            ->withCount('files')
+            ->visibleTo($user)
+            ->with(['stages', 'clients', 'manager'])
+            ->withSum('estimateLines as estimate_total', 'amount')
+            ->withSum(['payments as paid' => fn (Builder $q) => $q->where('status', PaymentStatus::Paid)], 'paid_amount')
+            ->when($request->query('status'), function (Builder $q, string $status) {
+                $status === 'active'
+                    ? $q->where('status', '!=', ProjectStatus::Completed)
+                    : $q->where('status', $status);
+            })
+            ->when($request->query('q'), function (Builder $q, string $term) {
+                $like = '%'.$term.'%';
+                $q->where(fn (Builder $w) => $w->where('name', 'like', $like)
+                    ->orWhere('address', 'like', $like)
+                    ->orWhereHas('clients', fn (Builder $c) => $c->where('name', 'like', $like)));
+            })
+            ->orderByRaw("case status when 'completed' then 1 else 0 end")
             ->latest('updated_at')
-            ->latest('id')
-            ->paginate($filters['per_page'] ?? 20)
-            ->withQueryString();
+            ->get();
 
-        Project::loadCovers($projects->getCollection());
-
-        // How many of the visible (and searched) projects sit at each stage,
-        // regardless of the status filter — the app's stage overview.
-        $counts = Project::query()
-            ->visibleTo($request->user())
-            ->search($filters['search'] ?? null)
-            ->toBase()
-            ->selectRaw('status, count(*) as aggregate')
-            ->groupBy('status')
-            ->pluck('aggregate', 'status');
-
-        return ProjectResource::collection($projects)->additional(['meta' => [
-            'stage_counts' => collect(ProjectStatus::values())
-                ->mapWithKeys(fn (string $status) => [$status => (int) ($counts[$status] ?? 0)]),
-        ]]);
+        return response()->json(['data' => $projects->map(fn (Project $p) => [
+            ...(new ProjectResource($p))->toArray($request),
+            'estimate_total' => (int) $p->estimate_total,
+            'paid' => (int) $p->paid,
+            'paid_percent' => $p->estimate_total > 0 ? (int) round($p->paid * 100 / $p->estimate_total) : 0,
+        ])]);
     }
 
-    public function store(StoreProjectRequest $request): JsonResponse
+    /**
+     * One project with everything its home screen needs.
+     */
+    public function show(Request $request, Project $project): JsonResponse
+    {
+        $user = $request->user();
+        $project->load(['stages', 'clients', 'manager']);
+        $finance = ProjectFinance::summary($project, $user);
+
+        $latestUpdate = $project->updates()->with(['stage', 'author', 'photos'])->latest()->first();
+        $files = $project->files()->visibleTo($user)
+            ->with('latestVersion.uploader')->withCount('versions')
+            ->latest('updated_at')->limit(6)->get();
+        $cameras = $project->cameras()->get();
+
+        return response()->json([
+            ...(new ProjectResource($project))->toArray($request),
+            'finance' => [...$finance, 'next_payment' => $finance['next_payment'] ? new PaymentResource($finance['next_payment']) : null],
+            'latest_update' => $latestUpdate ? new ProjectUpdateResource($latestUpdate) : null,
+            'recent_files' => ProjectFileResource::collection($files),
+            'cameras' => $cameras->map(fn ($c) => [
+                'serial' => $c->serial,
+                'name' => $c->name ?? $c->serial,
+                'channel' => $c->channel,
+                'is_online' => $c->is_online,
+                'latest_snapshot_url' => ($s = $c->snapshots()->first()) ? Media::url('snapshot', $s->id) : null,
+            ]),
+            'counts' => [
+                'files' => $project->files()->visibleTo($user)->count(),
+                'hidden_files' => $user->isManager() ? $project->files()->where('is_hidden', true)->count() : null,
+                'expenses' => $project->expenses()->visibleTo($user)->count(),
+                'payments' => $project->payments()->count(),
+            ],
+        ]);
+    }
+
+    public function store(SaveProjectRequest $request): JsonResponse
     {
         $project = DB::transaction(function () use ($request) {
-            $project = Project::query()->create([
-                ...Arr::except($request->validated(), 'foreman_ids'),
-                'created_by' => $request->user()->id,
+            $project = Project::create([
+                'status' => ProjectStatus::Design,
+                'manager_id' => $request->user()->id,
+                ...$request->safe()->except(['client_ids', 'default_stages']),
             ]);
-            $project->foremen()->sync($request->validated('foreman_ids', []));
+            if ($request->has('client_ids')) {
+                $project->clients()->sync($request->validated('client_ids'));
+            }
+            if ($request->boolean('default_stages', true)) {
+                foreach (Project::DEFAULT_STAGES as $i => $name) {
+                    $project->stages()->create(['name' => $name, 'position' => $i]);
+                }
+            }
 
             return $project;
         });
 
-        return $this->resource($project->refresh())->response()->setStatusCode(201);
+        return $this->show($request, $project)->setStatusCode(201);
     }
 
-    public function show(Project $project): ProjectResource
+    public function update(SaveProjectRequest $request, Project $project): JsonResponse
     {
-        Gate::authorize('view', $project);
+        $project->update($request->safe()->except(['client_ids', 'default_stages']));
+        if ($request->has('client_ids')) {
+            $project->clients()->sync($request->validated('client_ids'));
+        }
 
-        return $this->resource($project);
+        return $this->show($request, $project);
     }
 
-    public function update(UpdateProjectRequest $request, Project $project): ProjectResource
-    {
-        DB::transaction(function () use ($request, $project) {
-            $project->update(Arr::except($request->validated(), 'foreman_ids'));
-
-            if ($request->has('foreman_ids')) {
-                $project->foremen()->sync($request->validated('foreman_ids'));
-                $project->touch();
-            }
-        });
-
-        return $this->resource($project);
-    }
-
+    /** Deletes the project with all its files, finance and stages. */
     public function destroy(Project $project): JsonResponse
     {
-        Gate::authorize('delete', $project);
-
         $project->delete();
 
         return response()->json(['message' => __('messages.projects.deleted')]);
-    }
-
-    private function resource(Project $project): ProjectResource
-    {
-        $project->load('foremen')->loadCount('files');
-        Project::loadCovers(collect([$project]));
-
-        return new ProjectResource($project);
     }
 }

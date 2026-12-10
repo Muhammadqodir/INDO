@@ -2,10 +2,10 @@
 
 return [
     /*
-    | First administrator, created by `php artisan db:seed`.
+    | First manager, created by `php artisan db:seed`.
     */
     'admin' => [
-        'name' => env('ADMIN_NAME', 'Administrator'),
+        'name' => env('ADMIN_NAME', 'Menejer'),
         'login' => env('ADMIN_LOGIN', 'admin'),
         'password' => env('ADMIN_PASSWORD'),
     ],
@@ -16,20 +16,6 @@ return [
     'locales' => ['uz', 'ru', 'en'],
 
     /*
-    | Project file uploads. Keep PHP's upload_max_filesize / post_max_size
-    | (see backend/docker) at least this large.
-    */
-    'uploads' => [
-        'max_kb' => (int) env('UPLOAD_MAX_KB', 204800),
-        'extensions' => [
-            'pdf', 'jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'tif', 'tiff',
-            'dwg', 'dxf', 'dwf', 'skp', 'rvt', 'rfa', 'ifc', 'pln', '3ds', 'max', 'obj', 'fbx',
-            'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv',
-            'zip', 'rar', '7z', 'mp4', 'mov',
-        ],
-    ],
-
-    /*
     | EZVIZ Open Platform (site cameras). Keys are normally saved by an admin
     | in the app (settings table, encrypted); these env values are a fallback.
     */
@@ -38,5 +24,20 @@ return [
         'region' => env('EZVIZ_REGION', 'global'),
         'app_key' => env('EZVIZ_APP_KEY'),
         'app_secret' => env('EZVIZ_APP_SECRET'),
+
+        // The web player (EZUIKit) needs an account-wide EZVIZ access token.
+        // Off by default, so clients on the web see snapshots instead of live
+        // video; the phone apps play per-camera HLS links and are unaffected.
+        'share_player_token' => (bool) env('INDO_SHARE_PLAYER_TOKEN', false),
     ],
+
+    /*
+    | Timezone for scheduled jobs (daily camera pictures, payment reminders).
+    */
+    'timezone' => env('INDO_TIMEZONE', 'Asia/Tashkent'),
+
+    /*
+    | Shown in the app's Help row (Telegram).
+    */
+    'support_url' => env('INDO_SUPPORT_URL'),
 ];

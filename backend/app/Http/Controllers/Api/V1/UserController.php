@@ -2,89 +2,80 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Users\StoreUserRequest;
-use App\Http\Requests\Users\UpdateUserRequest;
+use App\Http\Requests\Users\ResetPasswordRequest;
+use App\Http\Requests\Users\SaveUserRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
-use Laravel\Sanctum\PersonalAccessToken;
+use Illuminate\Support\Facades\DB;
 
+/** People: clients and managers (managers only). */
 class UserController extends Controller
 {
-    /**
-     * GET /users?search=&role=&is_active=&per_page=
-     */
     public function index(Request $request): AnonymousResourceCollection
     {
-        Gate::authorize('viewAny', User::class);
-
-        $filters = $request->validate([
-            'search' => ['nullable', 'string', 'max:100'],
-            'role' => ['nullable', Rule::enum(UserRole::class)],
-            'is_active' => ['nullable', 'boolean'],
-            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
-        ]);
-
         $users = User::query()
-            ->search($filters['search'] ?? null)
-            ->when($filters['role'] ?? null, fn ($q, $role) => $q->where('role', $role))
-            ->when(isset($filters['is_active']), fn ($q) => $q->where('is_active', $request->boolean('is_active')))
-            ->orderBy('name')
-            ->paginate($filters['per_page'] ?? 20)
-            ->withQueryString();
+            ->with('projects:id,name')
+            ->when($request->query('role'), fn ($q, $r) => $q->where('role', $r))
+            ->when($request->query('q'), function ($q, $term) {
+                $like = '%'.$term.'%';
+                $q->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('phone', 'like', $like)->orWhere('login', 'like', $like));
+            })
+            ->orderByDesc('is_active')->orderBy('name')
+            ->get();
 
-        return UserResource::collection($users);
+        return UserResource::collection($users)->additional(['counts' => [
+            'client' => User::query()->where('role', 'client')->count(),
+            'manager' => User::query()->where('role', 'manager')->count(),
+        ]]);
     }
 
-    public function store(StoreUserRequest $request): JsonResponse
+    /** New accounts get a temporary password they must change on first sign-in. */
+    public function store(SaveUserRequest $request): UserResource
     {
-        $user = User::query()->create($request->validated());
+        $user = DB::transaction(function () use ($request) {
+            $user = User::create([...$request->safe()->except('project_ids'), 'must_change_password' => true]);
+            $user->projects()->sync($request->validated('project_ids', []));
 
-        return (new UserResource($user))->response()->setStatusCode(201);
+            return $user;
+        });
+
+        return new UserResource($user->load('projects:id,name'));
     }
 
-    public function show(User $user): UserResource
+    public function update(SaveUserRequest $request, User $user): UserResource
     {
-        Gate::authorize('view', $user);
+        abort_if($request->user()->is($user) && ($request->has('role') && $request->validated('role') !== $user->role->value || $request->has('is_active') && ! $request->boolean('is_active')), 422, __('messages.users.not_yourself'));
 
-        return new UserResource($user);
-    }
-
-    public function update(UpdateUserRequest $request, User $user): UserResource
-    {
-        $data = $request->validated();
-
-        if (blank($data['password'] ?? null)) {
-            unset($data['password']);
+        $user->update($request->safe()->except('project_ids'));
+        if ($request->has('project_ids')) {
+            $user->projects()->sync($request->validated('project_ids'));
+        }
+        if (! $user->is_active) {
+            $user->tokens()->delete();
         }
 
-        $user->update($data);
-
-        // Disabling an account or resetting its password signs it out everywhere.
-        if (! $user->is_active || isset($data['password'])) {
-            $current = $request->user()->currentAccessToken();
-
-            $user->tokens()
-                ->when($current instanceof PersonalAccessToken, fn ($q) => $q->whereKeyNot($current->getKey()))
-                ->delete();
-        }
-
-        return new UserResource($user->refresh());
+        return new UserResource($user->load('projects:id,name'));
     }
 
-    public function destroy(User $user): JsonResponse
+    public function resetPassword(ResetPasswordRequest $request, User $user): UserResource
     {
-        Gate::authorize('delete', $user);
-
+        $user->update(['password' => $request->validated('password'), 'must_change_password' => true]);
         $user->tokens()->delete();
-        $user->delete();
 
-        return response()->json(['message' => __('messages.users.deleted')]);
+        return new UserResource($user->load('projects:id,name'));
+    }
+
+    /** Accounts are deactivated, not deleted, so history keeps its authors. */
+    public function destroy(Request $request, User $user): JsonResponse
+    {
+        abort_if($request->user()->is($user), 422, __('messages.users.not_yourself'));
+        $user->update(['is_active' => false]);
+        $user->tokens()->delete();
+
+        return response()->json(['message' => __('messages.users.deactivated')]);
     }
 }

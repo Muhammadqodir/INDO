@@ -29,6 +29,7 @@ class StoreCameraRequest extends FormRequest
             // The 6 capital letters on the camera label.
             'validate_code' => ['required', 'string', 'size:6', 'regex:/^[A-Z]+$/'],
             'name' => ['nullable', 'string', 'max:50'],
+            'project_id' => ['nullable', 'integer', 'exists:projects,id'],
         ];
     }
 

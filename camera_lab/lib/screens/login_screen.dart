@@ -60,7 +60,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 Text('Camera Lab', style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 Text(
-                  'Sign in with your INDO administrator account.',
+                  'Sign in with your INDO manager account.',
                   style: text.bodyMedium?.copyWith(color: Palette.mutedText),
                 ),
                 const SizedBox(height: 28),

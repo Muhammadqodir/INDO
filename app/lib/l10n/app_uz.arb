@@ -1,131 +1,703 @@
 {
   "@@locale": "uz",
   "appName": "INDO",
-  "loginTitle": "Tizimga kirish",
-  "loginSubtitle": "Administrator bergan login va parolni kiriting.",
-  "loginLabel": "Login",
-  "passwordLabel": "Parol",
+  "login": "Login",
+  "password": "Parol",
   "signIn": "Kirish",
+  "welcomeTitle": "INDO’ga xush kelibsiz",
+  "welcomeText": "Uyingiz qurilishini telefoningizdan kuzating: fayllar, to‘lovlar, bosqichlar va jonli kamera.",
+  "forgotPassword": "Parolni unutdingizmi?",
+  "forgotPasswordHint": "Parolni menejeringiz tiklaydi. Unga yozing yoki qo‘ng‘iroq qiling.",
+  "loginHint": "Login va parolni menejeringiz beradi.",
   "showPassword": "Parolni ko‘rsatish",
-  "hidePassword": "Parolni yashirish",
-  "fieldRequired": "Maydonni to‘ldiring",
-  "networkError": "Server bilan aloqa yo‘q. Internetni tekshiring.",
-  "unknownError": "Nimadir xato ketdi. Qayta urinib ko‘ring.",
-  "forbiddenError": "Sizda bunga ruxsat yo‘q.",
-  "retry": "Qayta urinish",
-  "tabProjects": "Obyektlar",
-  "tabPeople": "Odamlar",
-  "tabMore": "Yana",
-  "projectsTitle": "Obyektlar",
-  "projectsEmptySubtitle": "Hali obyekt yo‘q",
-  "projectsEmptyTitle": "Birinchi obyektni qo‘shing",
-  "projectsEmptyBody": "Nom va manzilni kiriting, so‘ng chizmalarni yuklang va prorablarni biriktiring.",
-  "newProject": "Yangi obyekt",
-  "peopleTitle": "Odamlar",
-  "searchHint": "Ism, login yoki telefon",
-  "filterAll": "Hammasi",
-  "roleAdmin": "Administrator",
-  "roleForeman": "Prorab",
-  "newUser": "Yangi foydalanuvchi",
-  "editUser": "Tahrirlash",
-  "nameLabel": "Ism familiya",
-  "phoneLabel": "Telefon",
-  "roleLabel": "Rol",
-  "passwordNewHint": "Kamida 8 belgi",
-  "passwordKeepHint": "O‘zgartirmaslik uchun bo‘sh qoldiring",
-  "newPasswordLabel": "Yangi parol",
-  "activeLabel": "Tizimga kira oladi",
-  "activeHint": "Hisobni o‘chirmasdan kirishni yopish uchun o‘chiring.",
-  "inactiveBadge": "O‘chirilgan",
-  "youBadge": "Siz",
-  "save": "Saqlash",
-  "create": "Yaratish",
   "cancel": "Bekor qilish",
-  "delete": "O‘chirish",
-  "deleteUser": "Foydalanuvchini o‘chirish",
-  "deleteUserTitle": "Foydalanuvchini o‘chirasizmi?",
+  "cancelShort": "Bekor",
+  "save": "Saqlash",
   "saved": "Saqlandi",
-  "userCreated": "Foydalanuvchi qo‘shildi",
-  "noUsersFound": "Hech kim topilmadi",
-  "noUsersFoundBody": "Boshqa so‘z yoki filtr bilan qidiring.",
-  "moreTitle": "Yana",
-  "account": "Hisob",
-  "language": "Til",
-  "signOut": "Chiqish",
-  "signOutTitle": "INDOdan chiqasizmi?",
-  "signOutBody": "Qaytish uchun login va parol kerak bo‘ladi.",
-  "menu": "Menyu",
   "close": "Yopish",
-  "peopleCount": "{count, plural, =0{Foydalanuvchi yo‘q} other{{count} ta foydalanuvchi}}",
-  "deleteUserBody": "{name} tizimga kira olmaydi. Bu amalni qaytarib bo‘lmaydi.",
-  "userDeleted": "Foydalanuvchi o‘chirildi",
-  "foremanProjectsEmptyTitle": "Hali obyekt biriktirilmagan",
-  "foremanProjectsEmptyBody": "Administrator sizni obyektga biriktirgach, u shu yerda ko‘rinadi.",
-  "noProjectsFound": "Hech narsa topilmadi",
-  "noProjectsFoundBody": "Boshqa so‘z yoki bosqichni tanlang.",
-  "projectSearchHint": "Nom yoki manzil",
-  "statusDesign": "Dizayn",
-  "statusApproval": "Tasdiq",
-  "statusConstruction": "Qurilish",
-  "statusFinishing": "Pardoz",
-  "statusReady": "Tayyor",
-  "stageLabel": "Bosqich",
-  "editProject": "Obyektni tahrirlash",
-  "projectNameLabel": "Obyekt nomi",
-  "projectNameHint": "Masalan, Yunusobod Residence",
-  "addressLabel": "Manzil",
-  "descriptionLabel": "Tavsif",
-  "optional": "Ixtiyoriy",
-  "projectCreated": "Obyekt yaratildi",
-  "deleteProject": "Obyektni o‘chirish",
-  "deleteProjectTitle": "Obyekt o‘chirilsinmi?",
-  "projectDeleted": "Obyekt o‘chirildi",
-  "moreActions": "Boshqa amallar",
-  "foremenTitle": "Prorablar",
-  "noForemenAssigned": "Prorab biriktirilmagan",
-  "manage": "Boshqarish",
-  "assignForemen": "Prorablarni biriktirish",
-  "assignForemenHint": "Biriktirilgan prorablar ushbu obyekt va uning fayllarini ko‘radi.",
-  "newForeman": "Yangi prorab",
-  "noForemenYet": "Hali prorablar yo‘q",
-  "noForemenYetBody": "Bu yerda biriktirish uchun prorab hisobini yarating.",
-  "foremenSaved": "Prorablar yangilandi",
-  "filesTitle": "Fayllar",
-  "categoryRender": "Renderlar",
-  "categoryStructure": "Konstruktiv",
-  "categorySchema": "Sxemalar",
-  "categoryOther": "Boshqa",
-  "categoryLabel": "Turi",
-  "noFilesTitle": "Hali fayl yo‘q",
-  "noFilesAdminBody": "Renderlar, konstruktiv chizmalar va sxemalarni yuklang.",
-  "noFilesForemanBody": "Administrator bu yerga hali fayl yuklamagan.",
-  "uploadFile": "Fayl yuklash",
-  "chooseFile": "Faylni tanlang",
-  "uploadFormatsHint": "PDF, rasmlar, DWG, 3D modellar, ofis fayllari — 200 MB gacha",
-  "changeFile": "Almashtirish",
-  "fileNameLabel": "Nomi",
-  "noteLabel": "Nima o‘zgardi",
-  "noteHint": "Masalan, fasad ranglari yangilandi",
-  "upload": "Yuklash",
-  "fileUploaded": "Fayl yuklandi",
-  "fileTooLarge": "Fayl 200 MB dan katta.",
-  "uploadNewVersion": "Yangi versiyani yuklash",
-  "versionHistory": "Versiyalar tarixi",
-  "currentVersion": "Joriy",
-  "open": "Ochish",
+  "retry": "Qayta urinish",
+  "delete": "O‘chirish",
+  "edit": "Tahrirlash",
+  "add": "Qo‘shish",
+  "all": "Hammasi",
+  "search": "Qidirish",
+  "errorGeneric": "Nimadir xato ketdi.",
+  "networkError": "Server bilan aloqa yo‘q. Internetni tekshiring.",
+  "nothingYet": "Hozircha hech narsa yo‘q",
+  "confirmDelete": "«{name}» o‘chirilsinmi?",
+  "@confirmDelete": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "cannotUndo": "Buni qaytarib bo‘lmaydi.",
+  "tabHome": "Asosiy",
+  "tabFiles": "Fayllar",
+  "tabFinance": "Moliya",
+  "tabStages": "Bosqichlar",
+  "tabCamera": "Kamera",
+  "tabProjects": "Loyihalar",
+  "tabCameras": "Kameralar",
+  "tabPeople": "Odamlar",
+  "tabProfile": "Profil",
+  "goodMorning": "Xayrli tong, {name}",
+  "@goodMorning": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "goodDay": "Xayrli kun, {name}",
+  "@goodDay": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "goodEvening": "Xayrli kech, {name}",
+  "@goodEvening": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "project": "Loyiha",
+  "yourProjects": "Loyihalaringiz",
+  "newProjectByManager": "Yangi loyiha menejer tomonidan qo‘shiladi",
+  "constructionProgress": "Qurilish jarayoni",
+  "stageOf": "{n}-bosqich / {total}",
+  "@stageOf": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "handoverOn": "topshirish {date}",
+  "@handoverOn": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "nextPayment": "Keyingi to‘lov",
+  "inDays": "{n} kundan keyin",
+  "@inDays": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "today": "Bugun",
+  "overdueDays": "{n} kun o‘tdi",
+  "@overdueDays": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "paidLower": "to‘langan",
+  "estimateShort": "smeta {amount}",
+  "@estimateShort": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "liveCamera": "Jonli kamera",
+  "live": "JONLI",
+  "latestNews": "So‘nggi yangilik",
+  "newFiles": "Yangi fayllar",
+  "roleManager": "Menejer",
+  "roleClient": "Mijoz",
+  "noProjects": "Sizga hali loyiha biriktirilmagan.",
+  "notifications": "Bildirishnomalar",
+  "markAllRead": "O‘qildi",
+  "thisWeek": "Shu hafta",
+  "earlier": "Avvalroq",
+  "noNotifications": "Bildirishnomalar yo‘q",
+  "filesCount": "{n} ta fayl",
+  "@filesCount": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "catRender": "Renderlar",
+  "catPlan": "Rejalar",
+  "catSize": "O‘lchamlar",
+  "catDoc": "Hujjatlar",
+  "catRenderOne": "Render",
+  "catPlanOne": "Reja",
+  "catSizeOne": "O‘lcham",
+  "catDocOne": "Hujjat",
+  "newBadge": "Yangi",
   "download": "Yuklab olish",
-  "cantOpenFile": "Faylni ochib bo‘lmadi.",
-  "editFile": "Faylni tahrirlash",
-  "deleteFile": "Faylni o‘chirish",
-  "deleteFileTitle": "Fayl o‘chirilsinmi?",
-  "fileDeleted": "Fayl o‘chirildi",
-  "projectsCount": "{count, plural, =0{Obyekt yo‘q} other{{count} ta obyekt}}",
-  "filesCount": "{count, plural, =0{Fayl yo‘q} other{{count} ta fayl}}",
-  "versionsCount": "{count, plural, other{{count} ta versiya}}",
-  "saveSelected": "{count, plural, =0{Saqlash — prorabsiz} other{Saqlash — {count} ta prorab}}",
-  "uploading": "Yuklanmoqda… {percent}%",
-  "versionShort": "v{version}",
-  "versionUploaded": "{version}-versiya yuklandi",
-  "deleteProjectBody": "{name} va uning barcha fayllari o‘chiriladi. Buni qaytarib bo‘lmaydi.",
-  "deleteFileBody": "{name} va uning barcha versiyalari o‘chiriladi. Buni qaytarib bo‘lmaydi."
+  "versionHistory": "Versiyalar tarixi · {n}",
+  "@versionHistory": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "current": "Joriy",
+  "oldVersion": "Eski versiya",
+  "currentSuffix": "joriy",
+  "pinchToZoom": "Kattalashtirish uchun ikki barmoq bilan suring",
+  "noPreview": "Bu faylni ilovada ko‘rib bo‘lmaydi — yuklab oling.",
+  "paidLabel": "To‘langan",
+  "estimateOfPct": "Smeta {amount} · {pct}%",
+  "@estimateOfPct": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      },
+      "pct": {
+        "type": "Object"
+      }
+    }
+  },
+  "toPay": "To‘lanishi kerak",
+  "spent": "Sarflangan",
+  "cashBalance": "Kassa qoldig‘i",
+  "cashBalanceHint": "to‘langan − sarflangan",
+  "tabPayments": "To‘lovlar",
+  "tabExpenses": "Xarajatlar",
+  "tabEstimate": "Smeta",
+  "planned": "Rejada",
+  "paidCount": "To‘langan · {n}",
+  "@paidCount": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "daysLeft": "{n} kun qoldi",
+  "@daysLeft": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "methodBank": "Bank o‘tkazmasi",
+  "methodCash": "Naqd",
+  "methodCard": "Karta",
+  "estimateStage": "Smeta bosqichi",
+  "qtyTimesPrice": "Miqdor × narx",
+  "receiptPhoto": "Chek surati",
+  "tapToOpen": "Ochish uchun bosing",
+  "typeMaterial": "Material",
+  "typeLabor": "Ish haqi",
+  "typeEquipment": "Texnika",
+  "typeTransport": "Transport",
+  "typeOther": "Boshqa",
+  "noExpenses": "Xarajatlar hali yo‘q",
+  "noPayments": "To‘lov jadvali bo‘sh",
+  "estimateVersion": "Smeta (v{n})",
+  "@estimateVersion": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "leftAmount": "qoldiq {amount}",
+  "@leftAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "spentAmount": "sarf {amount}",
+  "@spentAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "currency": "so‘m",
+  "unitMln": "mln",
+  "unitMlrd": "mlrd",
+  "records": "{n} ta yozuv",
+  "@records": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "loadMore": "Yana yuklash",
+  "overallReadiness": "umumiy\ntayyorlik",
+  "onSchedule": "Rejaga muvofiq",
+  "behindSchedule": "Rejadan orqada",
+  "startedOn": "Boshlandi {date}",
+  "@startedOn": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "handoverDateLabel": "Topshirish {date}",
+  "@handoverDateLabel": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "statusDone": "Bajarildi",
+  "statusInProgress": "Jarayonda · {p}%",
+  "@statusInProgress": {
+    "placeholders": {
+      "p": {
+        "type": "Object"
+      }
+    }
+  },
+  "statusWaiting": "Kutilmoqda",
+  "news": "Yangiliklar",
+  "authorManager": "{name}, menejer",
+  "@authorManager": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "noNews": "Yangiliklar hali yo‘q",
+  "camerasOnSite": "Obyektdagi kameralar · {n}",
+  "@camerasOnSite": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "online": "Onlayn",
+  "offline": "Oflayn",
+  "offlineTitle": "{name} — oflayn",
+  "@offlineTitle": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "offlineHint": "So‘nggi aloqa {date}. Menejer xabardor.",
+  "@offlineHint": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "takePhoto": "Surat olish",
+  "quality": "Sifat",
+  "fullscreen": "To‘liq ekran",
+  "dailyPhotos": "Kunlik suratlar",
+  "dailyPhotosHint": "Har kuni 12:00 da avtomatik surat olinadi, 30 kun saqlanadi.",
+  "nextCamera": "Keyingi kamera",
+  "noCameras": "Kameralar hali ulanmagan",
+  "webSnapshotMode": "Brauzerda jonli efir o‘rniga har 15 soniyada yangi surat. Jonli video — mobil ilovada.",
+  "connecting": "Ulanmoqda…",
+  "videoFailed": "Videoni ochib bo‘lmadi",
+  "snapshotSaved": "Surat olindi",
+  "pendingPayments": "Kutilayotgan to‘lov",
+  "thisMonthCount": "{n} tasi shu oyda",
+  "@thisMonthCount": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "totalEstimate": "Jami smeta",
+  "projectsCount": "{n} ta loyiha",
+  "@projectsCount": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "onlineLower": "onlayn",
+  "searchProjects": "Loyiha yoki mijoz",
+  "filterActive": "Faol · {n}",
+  "@filterActive": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "filterAll": "Hammasi · {n}",
+  "@filterAll": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "filterDone": "Yakunlangan · {n}",
+  "@filterDone": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "statusDesign": "Loyihalash",
+  "statusConstruction": "Qurilishda",
+  "statusPaused": "To‘xtatilgan",
+  "statusCompleted": "Yakunlangan",
+  "typeHouse": "Hovli uy",
+  "typeApartment": "Kvartira",
+  "typeOffice": "Ofis",
+  "paidPct": "To‘langan {pct}%",
+  "@paidPct": {
+    "placeholders": {
+      "pct": {
+        "type": "Object"
+      }
+    }
+  },
+  "progress": "Progress",
+  "quickExpense": "Xarajat",
+  "quickPayment": "To‘lov",
+  "quickNews": "Yangilik",
+  "quickFile": "Fayl",
+  "quickExpenseHint": "chekni suratga olib",
+  "quickPaymentHint": "mijozdan qabul qilish",
+  "quickNewsHint": "surat va progress",
+  "quickFileHint": "yoki yangi versiya",
+  "connectCamera": "Kamera ulash",
+  "connectCameraHint": "Seriya raqami va tasdiqlash kodi",
+  "newProject": "Yangi loyiha",
+  "newProjectHint": "Mijoz va smeta keyin qo‘shiladi",
+  "stagesAndProgress": "Bosqichlar va progress",
+  "financeAndEstimate": "Moliya va smeta",
+  "filesSummary": "{n} ta · {h} tasi mijozdan yashirin",
+  "@filesSummary": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "h": {
+        "type": "Object"
+      }
+    }
+  },
+  "camerasSummary": "{n} ta · {o} tasi oflayn",
+  "@camerasSummary": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "o": {
+        "type": "Object"
+      }
+    }
+  },
+  "clients": "Mijozlar",
+  "projectSettings": "Loyiha sozlamalari",
+  "projectSettingsHint": "Nomi, manzil, sanalar, mijozlar",
+  "stageUpdateHint": "Bosqichni bosib foizni yangilang va mijozga xabar yozing.",
+  "overallProgressHint": "umumiy progress · bosqichlar o‘rtachasi",
+  "stage": "Bosqich",
+  "messageToClient": "Mijozga xabar",
+  "photo": "Surat",
+  "notifyClient": "Mijozga bildirishnoma",
+  "notifyClientHint": "Mijoz ilovasida bildirishnoma chiqadi",
+  "addStage": "Bosqich qo‘shish",
+  "editStage": "Bosqichni tahrirlash",
+  "stageName": "Bosqich nomi",
+  "startDate": "Boshlanish sanasi",
+  "endDate": "Tugash sanasi",
+  "description": "Tavsif",
+  "postUpdate": "Yangilik yozish",
+  "receivePayment": "To‘lov qabul qilish",
+  "expenseScan": "Xarajat · chekni suratga olish",
+  "hiddenFromClient": "mijozdan yashirin",
+  "hasReceipt": "chek bor",
+  "addLine": "Qator",
+  "saveAsVersion": "v{n} sifatida saqlash",
+  "@saveAsVersion": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "estimateVersionHint": "Smeta o‘zgarsa, yangi versiya saqlanadi va mijozga ko‘rinadi.",
+  "unsavedChanges": "Saqlanmagan o‘zgarishlar",
+  "lineName": "Nomi",
+  "unit": "Birlik",
+  "quantity": "Miqdor",
+  "price": "Narx",
+  "amountSum": "Summa, so‘m",
+  "addPaymentRow": "Jadvalga to‘lov qo‘shish",
+  "scheduledPayment": "Jadvaldagi to‘lov",
+  "paymentTitle": "Nomi (masalan, 5-to‘lov)",
+  "date": "Sana",
+  "dueDate": "To‘lov sanasi",
+  "paymentMethod": "To‘lov usuli",
+  "note": "Izoh",
+  "attachReceipt": "Kvitansiya biriktirish",
+  "savePayment": "To‘lovni saqlash",
+  "afterSavePaid": "Saqlangandan keyin to‘langan",
+  "remains": "Qoladi",
+  "newExpense": "Yangi xarajat",
+  "editExpense": "Xarajatni tahrirlash",
+  "takeReceiptPhoto": "Chekni suratga oling",
+  "takeReceiptPhotoHint": "Surat xarajatga biriktiriladi",
+  "receiptAttached": "Chek biriktirildi",
+  "calcFromQty": "Miqdor × narxdan hisoblanadi",
+  "estimateLine": "Smeta qatori",
+  "noLine": "Smeta qatorisiz",
+  "supplier": "Yetkazib beruvchi",
+  "type": "Turi",
+  "showToClient": "Mijozga ko‘rsatish",
+  "showToClientHint": "Xarajatlar tarixida chek bilan ko‘rinadi",
+  "saveExpense": "Xarajatni saqlash",
+  "uploadFile": "Fayl yuklash",
+  "fromCamera": "Kameradan surat",
+  "fromCameraHint": "Obyekt yoki qog‘ozdagi chizma",
+  "fromGallery": "Galereyadan",
+  "fromGalleryHint": "Renderlar va suratlar",
+  "fromFiles": "Fayllardan",
+  "fromFilesHint": "PDF, DWG, XLSX",
+  "newVersionOf": "Mavjud faylga yangi versiya",
+  "newVersionHint": "Eski versiyalar tarixda qoladi",
+  "newVersion": "Yangi versiya",
+  "hide": "Yashirish",
+  "unhide": "Mijozga ko‘rsatish",
+  "hidden": "Yashirin",
+  "title": "Nomi",
+  "category": "Toifa",
+  "changeNote": "O‘zgarishlar izohi",
+  "changeNoteHint": "Mijoz versiyalar tarixida shu izohni ko‘radi",
+  "notifyNewVersion": "Mijozga xabar berish",
+  "hideFromClient": "Mijozdan yashirish",
+  "uploadAsVersion": "v{n} sifatida yuklash",
+  "@uploadAsVersion": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "upload": "Yuklash",
+  "chooseFile": "Faylni tanlang",
+  "filesHint": "Qatorni bosib turing: yangi versiya yoki yashirish.",
+  "uploading": "Yuklanmoqda… {pct}%",
+  "@uploading": {
+    "placeholders": {
+      "pct": {
+        "type": "Object"
+      }
+    }
+  },
+  "ezvizConnected": "EZVIZ ulangan",
+  "ezvizNotConnected": "EZVIZ ulanmagan — kalitlarni kiriting",
+  "ezvizKeys": "EZVIZ kalitlari",
+  "ezvizKeysHint": "Faqat menejerlar uchun",
+  "ezvizKeysText": "EZVIZ Open Platform’dagi AppKey va AppSecret. Server ularni tekshirib, shifrlab saqlaydi.",
+  "region": "Hudud",
+  "regionAuto": "Avtomatik",
+  "disconnect": "Uzish",
+  "addCamera": "Kamera qo‘shish",
+  "addCameraHint": "Kamera Wi-Fi’ga EZVIZ ilovasi orqali ulangan bo‘lishi kerak. Seriya raqami va 6 harfli tasdiqlash kodi kamera tagidagi yorliqda.",
+  "serial": "Seriya raqami",
+  "verifyCode": "Tasdiqlash kodi",
+  "cameraName": "Nomi",
+  "cameraNameHint": "Mijoz ko‘radigan nom",
+  "checkAndAdd": "Tekshirish va qo‘shish",
+  "unassigned": "Biriktirilmagan",
+  "assign": "Biriktirish",
+  "filterOffline": "Oflayn · {n}",
+  "@filterOffline": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "filterUnassigned": "Biriktirilmagan · {n}",
+  "@filterUnassigned": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "noProject": "Loyihasiz",
+  "unlink": "Loyihadan ajratish",
+  "removeCamera": "Kamerani o‘chirish",
+  "rename": "Nomini o‘zgartirish",
+  "tabClientsN": "Mijozlar · {n}",
+  "@tabClientsN": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "tabManagersN": "Menejerlar · {n}",
+  "@tabManagersN": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "searchPeople": "Ism yoki telefon",
+  "peopleHint": "Login va vaqtinchalik parolni mijozga o‘zingiz yetkazasiz.",
+  "addUser": "Foydalanuvchi qo‘shish",
+  "editUser": "Foydalanuvchi",
+  "role": "Rol",
+  "roleClientHint": "Faqat o‘z loyihalarini ko‘radi",
+  "roleManagerHint": "Hammasini boshqaradi",
+  "fullName": "To‘liq ism",
+  "phone": "Telefon",
+  "tempPassword": "Vaqtinchalik parol",
+  "generate": "Yaratish",
+  "tempPasswordHint": "Kamida 8 belgi. Birinchi kirishda almashtirish so‘raladi.",
+  "projects": "Loyihalar",
+  "you": "Siz",
+  "allProjects": "Barcha loyihalar",
+  "deactivated": "O‘chirilgan",
+  "deactivate": "Hisobni o‘chirish",
+  "activate": "Hisobni yoqish",
+  "resetPassword": "Parolni tiklash",
+  "call": "Qo‘ng‘iroq qilish",
+  "lastLogin": "Oxirgi kirish {date}",
+  "@lastLogin": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "neverSignedIn": "Hali kirmagan",
+  "passwordReset": "Yangi vaqtinchalik parol: {password}",
+  "@passwordReset": {
+    "placeholders": {
+      "password": {
+        "type": "Object"
+      }
+    }
+  },
+  "language": "Til",
+  "changePassword": "Parolni o‘zgartirish",
+  "currentPassword": "Joriy parol",
+  "newPassword": "Yangi parol",
+  "repeatPassword": "Parolni takrorlang",
+  "passwordsDontMatch": "Parollar mos emas",
+  "passwordTooShort": "Kamida 8 belgi",
+  "mustChangeTitle": "Yangi parol o‘rnating",
+  "mustChangeText": "Siz vaqtinchalik parol bilan kirdingiz. Davom etish uchun o‘z parolingizni o‘rnating.",
+  "passwordChanged": "Parol o‘zgartirildi",
+  "help": "Yordam",
+  "helpHint": "Telegram orqali yozing",
+  "logout": "Chiqish",
+  "appVersion": "INDO {v}",
+  "@appVersion": {
+    "placeholders": {
+      "v": {
+        "type": "Object"
+      }
+    }
+  },
+  "account": "Hisob",
+  "appSection": "Ilova",
+  "loginLabel": "{role} · login: {login}",
+  "@loginLabel": {
+    "placeholders": {
+      "role": {
+        "type": "Object"
+      },
+      "login": {
+        "type": "Object"
+      }
+    }
+  },
+  "projectName": "Loyiha nomi",
+  "objectType": "Obyekt turi",
+  "address": "Manzil",
+  "area": "Maydon, m²",
+  "status": "Holat",
+  "startsOn": "Boshlanish sanasi",
+  "handoverDate": "Topshirish sanasi",
+  "access": "Kirish huquqi",
+  "accessHint": "Mijozlar faqat o‘z loyihalarini ko‘radi: fayllar, moliya, bosqichlar, kameralar.",
+  "deleteProject": "Loyihani o‘chirish",
+  "deleteProjectHint": "Barcha fayllar, moliya va bosqichlar butunlay o‘chiriladi. Qaytarib bo‘lmaydi.",
+  "createProject": "Loyiha yaratish",
+  "selectProject": "Loyihani tanlang",
+  "responsibleManager": "Mas’ul menejer",
+  "notSet": "Belgilanmagan",
+  "select": "Tanlash",
+  "m2": "{n} m²",
+  "@m2": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "versionsLabel": "Versiyalar",
+  "estimateVersionsTitle": "Smeta versiyalari",
+  "noEstimate": "Smeta hali kiritilmagan",
+  "stagePlanSpent": "{spent} / {plan} so‘m",
+  "@stagePlanSpent": {
+    "placeholders": {
+      "spent": {
+        "type": "Object"
+      },
+      "plan": {
+        "type": "Object"
+      }
+    }
+  },
+  "downloadReceipt": "Chekni ochish",
+  "markPaid": "To‘landi deb belgilash",
+  "editPayment": "To‘lovni tahrirlash",
+  "required": "Majburiy maydon",
+  "invalidNumber": "Raqam kiriting",
+  "sending": "Yuborilmoqda…",
+  "photos": "Suratlar",
+  "cameraLabel": "Kamera",
+  "done": "Tayyor",
+  "copy": "Nusxa olish",
+  "ezvizSaveKeys": "Tekshirish va saqlash",
+  "ezvizSource": "Manba: {source}",
+  "@ezvizSource": {
+    "placeholders": {
+      "source": {
+        "type": "Object"
+      }
+    }
+  },
+  "liveView": "Jonli ko‘rish",
+  "pickProjectFirst": "Avval loyihani tanlang",
+  "quickAddTitle": "Tez qo‘shish"
 }
